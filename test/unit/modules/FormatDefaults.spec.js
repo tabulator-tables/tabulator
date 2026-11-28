@@ -262,7 +262,7 @@ describe("Format default formatters", function(){
 			expect(run("link", "https://tabulator.info", { labelField: "name" }).result).toBe("&nbsp;");
 		});
 
-		test.failing("returns a space when a nested labelField passes through null", () => {
+		it("returns a space when a nested labelField passes through null", () => {
 			const { result } = run("link", "https://tabulator.info", { labelField: "a.b" }, { getData: () => ({ a: null }) });
 
 			expect(result).toBe("&nbsp;");
