@@ -226,6 +226,21 @@ describe('Clipboard defaults', function(){
 			expect(copySpy).toHaveBeenCalledTimes(1);
 		});
 
+		test('copies in a build without the Edit module', function(){
+			let module = table.modules.edit;
+
+			delete table.modules.edit;
+
+			try{
+				keybindingActions.copyToClipboard.call(table.modules.keybindings, new KeyboardEvent("keydown", {key:"c", ctrlKey:true}));
+			}finally{
+				table.modules.edit = module;
+			}
+
+			expect(copySpy).toHaveBeenCalledTimes(1);
+			expect(copySpy).toHaveBeenCalledWith(false, true);
+		});
+
 		test('reports a missing clipboard module instead of copying', function(){
 			let consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 			let module = table.modules.clipboard;
