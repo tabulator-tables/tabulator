@@ -583,6 +583,12 @@ describe("Format default formatters", function(){
 			expect(run("datetimediff", value, withDate({ humanize: true, unit: ["days", "hours"] })).result).toBe("3 days, 6 hours");
 		});
 
+		it("adds the suffix to a humanized difference", () => {
+			const value = DateTime.fromFormat("2021-05-13 00:00:00", DT_FORMAT).setLocale("en-US");
+
+			expect(run("datetimediff", value, withDate({ humanize: true, suffix: "ago" })).result).toBe("3 days ago");
+		});
+
 		it.each([
 			["", {}, ""],
 			["bad", {}, ""],
@@ -1087,6 +1093,13 @@ describe("Format default formatters", function(){
 			expect(run("adaptable", null).result).toBe("&nbsp;");
 		});
 
+		it("picks plaintext for a string without a line break", () => {
+			const out = run("adaptable", "abc");
+
+			expect(out.result).toBe("abc");
+			expect(out.el.style.whiteSpace).toBe("");
+		});
+
 		it("uses the formatter named by formatterLookup", () => {
 			expect(run("adaptable", 1234.5, { formatterLookup: () => "money" }).result).toBe("1,234.50");
 		});
@@ -1351,6 +1364,27 @@ describe("Format column options", function(){
 			expect(calls.filter(call => call.startsWith("rendered:"))).toHaveLength(3);
 		});
 
+		it("runs only the last callback when a formatter registers two", async () => {
+			const calls = [];
+			const t = await createTable({
+				renderVertical: "basic",
+				data: makeData(),
+				columns: [{
+					title: "Name",
+					field: "name",
+					formatter: function(cell, params, onRendered){
+						onRendered(() => calls.push("first:" + cell.getValue()));
+						onRendered(() => calls.push("second:" + cell.getValue()));
+						return cell.getValue();
+					},
+				}],
+			});
+
+			t.redraw(true);
+
+			expect(calls).toEqual(["second:John", "second:Jane", "second:Steve"]);
+		});
+
 		it("places the progress bar directly in the cell of a table", async () => {
 			const t = await createTable({ renderVertical: "basic", data: makeData(), columns: [{ title: "Age", field: "age", formatter: "progress" }] });
 
@@ -1464,6 +1498,23 @@ describe("Format column options", function(){
 
 			expect(td.firstChild.style.position).toBe("absolute");
 			expect(td.firstChild.firstChild.firstChild.style.width).toBe("20%");
+		});
+
+		it("html output runs only the last callback when an export formatter registers two", async () => {
+			const calls = [];
+			const t = await createTable({
+				data: makeData(),
+				columns: exportColumns({
+					formatterHtmlOutput: function(cell, params, onRendered){
+						onRendered(() => calls.push("first:" + cell.getValue()));
+						onRendered(() => calls.push("second:" + cell.getValue()));
+						return String(cell.getValue());
+					},
+				}),
+			});
+
+			expect(cellText(t.getHtml("all"))[0]).toBe("20");
+			expect(calls).toEqual(["second:20", "second:25", "second:30"]);
 		});
 	});
 
