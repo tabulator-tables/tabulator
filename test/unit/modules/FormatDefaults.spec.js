@@ -520,6 +520,7 @@ describe("Format default formatters", function(){
 			["bad", { invalidPlaceholder: true }, "bad"],
 			["bad", { invalidPlaceholder: "(invalid)" }, "(invalid)"],
 			["bad", { invalidPlaceholder: (value) => "bad:" + value }, "bad:bad"],
+			["1620604800000", { inputFormat: "x", invalidPlaceholder: "(invalid)" }, "(invalid)"],
 		])("returns the placeholder path for %p with %p", (value, params, expected) => {
 			expect(run("datetime", value, params).result).toBe(expected);
 		});
@@ -535,7 +536,7 @@ describe("Format default formatters", function(){
 			expect(run("datetime", value, params).result).toBe(value);
 		});
 
-		test.failing.each([
+		it.each([
 			[null],
 			[undefined],
 			[""],
@@ -1666,7 +1667,7 @@ describe("Format column options", function(){
 			expect(shown(2, 1)).toBe("3");
 		});
 
-		test.failing("renders a cell whose epoch value is empty with inputFormat x", async () => {
+		it("renders a cell whose epoch value is empty with inputFormat x", async () => {
 			const t = await createTable({
 				dependencies: { luxon: { DateTime } },
 				data: [{ id: 1, ts: null }, { id: 2, ts: 1620604800000 }],
