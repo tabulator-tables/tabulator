@@ -800,7 +800,7 @@ describe("Format default formatters", function(){
 			expect(run("traffic", undefined).result).toBeUndefined();
 		});
 
-		test.failing.each([
+		it.each([
 			["abc"],
 			["<b>x</b>"],
 			[{ a: 1 }],
