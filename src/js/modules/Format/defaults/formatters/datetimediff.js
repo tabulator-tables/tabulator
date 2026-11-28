@@ -5,10 +5,10 @@ export default function (cell, formatterParams, onRendered) {
 	var suffix = typeof formatterParams.suffix !== "undefined" ? formatterParams.suffix : false;
 	var unit = typeof formatterParams.unit !== "undefined" ? formatterParams.unit : "days";
 	var humanize = typeof formatterParams.humanize !== "undefined" ? formatterParams.humanize : false;
-	var date = typeof formatterParams.date !== "undefined" ? formatterParams.date : DT.now();
 	var value = cell.getValue();
 
 	if(typeof DT != "undefined"){
+		var date = typeof formatterParams.date !== "undefined" ? formatterParams.date : DT.now();
 		var newDatetime;
 
 		if(DT.isDateTime(value)){

@@ -628,7 +628,7 @@ describe("Format default formatters", function(){
 			expect(error.mock.calls.map(call => call[0])).toContain("Format Error - 'datetimediff' formatter is dependant on luxon.js");
 		});
 
-		test.failing("logs the missing luxon error and returns nothing without luxon and without a date", () => {
+		it("logs the missing luxon error and returns nothing without luxon and without a date", () => {
 			const error = spyConsole("error");
 			let result;
 
