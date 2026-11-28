@@ -598,11 +598,12 @@ describe("Format default formatters", function(){
 			["bad", { invalidPlaceholder: (value) => "bad:" + value }, "bad:bad"],
 			[null, {}, ""],
 			[null, { invalidPlaceholder: "(invalid)" }, "(invalid)"],
+			["1620604800000", { inputFormat: "x", invalidPlaceholder: "(invalid)" }, "(invalid)"],
 		])("returns the placeholder path for %p with %p", (value, params, expected) => {
 			expect(run("datetimediff", value, withDate(params)).result).toBe(expected);
 		});
 
-		test.failing.each([
+		it.each([
 			[null, {}, ""],
 			[undefined, {}, ""],
 			["", {}, ""],
