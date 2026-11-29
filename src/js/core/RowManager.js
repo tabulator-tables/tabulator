@@ -32,6 +32,7 @@ export default class RowManager extends CoreFeature{
 		this.scrollTop = 0;
 		this.scrollLeft = 0;
 		
+		this.columnOrderChanged = false;
 		this.redrawBlock = false; //prevent redraws to allow multiple data manipulations before continuing
 		this.redrawBlockRestoreConfig = false; //store latest redraw function calls for when redraw is needed
 		this.redrawBlockRenderInPosition = false; //store latest redraw function calls for when redraw is needed
@@ -1101,6 +1102,18 @@ export default class RowManager extends CoreFeature{
 	//restore table redrawing
 	restoreRedraw (){
 		this.redrawBlock = false;
+
+		if(this.columnOrderChanged){
+			this.columnOrderChanged = false;
+			// A queued data refresh or renderer pass will initialize its own viewport.
+			// Otherwise rebuild mounted rows in place, batching height reads and writes.
+			const mounted = this.redrawBlockRestoreConfig || this.redrawBlockRenderInPosition
+				? [] : this.rows.filter(row => row.element && row.element.offsetParent !== null);
+			this.rows.forEach(row => row.reinitialize(true, true));
+			mounted.forEach(row => row.initialize());
+			mounted.forEach(row => row.calcHeight());
+			mounted.forEach(row => row.setCellHeight());
+		}
 		
 		if(this.redrawBlockRestoreConfig){
 			this.refreshActiveData(this.redrawBlockRestoreConfig.handler, this.redrawBlockRestoreConfig.skipStage, this.redrawBlockRestoreConfig.renderInPosition);

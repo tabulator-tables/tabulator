@@ -119,7 +119,7 @@ export default class Row extends CoreFeature{
 		this.heightInitialized = false;
 	}
 	
-	reinitialize(children){
+	reinitialize(children, deferRender){
 		this.initialized = false;
 		this.heightInitialized = false;
 		
@@ -128,7 +128,7 @@ export default class Row extends CoreFeature{
 			this.heightStyled = "";
 		}
 		
-		if(this.element && this.element.offsetParent !== null){
+		if(!deferRender && this.element && this.element.offsetParent !== null){
 			this.initialize(true);
 		}
 		
