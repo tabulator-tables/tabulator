@@ -716,7 +716,7 @@ describe("Format default formatters", function(){
 			expect(el.style.textOverflow).toBe("ellipsis");
 		});
 
-		test.failing.each([
+		it.each([
 			["abc"],
 			["<b>x</b>"],
 			[{ a: 1 }],
