@@ -464,11 +464,12 @@ export default class VirtualDomVertical extends Renderer{
 		if(paddingAdjust){
 			this.vDomTopPad -= paddingAdjust;
 
+			// https://github.com/tabulator-tables/tabulator/issues/5030
 			if(this.vDomTopPad < 0){
-				this.vDomTopPad = index * this.vDomRowHeight;
+				this.vDomTopPad = this.vDomTop * this.vDomRowHeight;
 			}
 
-			if(index < 1){
+			if(this.vDomTop === 0){
 				this.vDomTopPad = 0;
 			}
 
