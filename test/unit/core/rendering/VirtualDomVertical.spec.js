@@ -346,3 +346,30 @@ describe("VirtualDomVertical rerenderRows() without a row to anchor on", () => {
         expect(holder.scrollTop).toBe(holder.scrollHeight - holder.clientHeight);
     });
 });
+
+describe("VirtualDomVertical top padding when scrolling up", () => {
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    // https://github.com/tabulator-tables/tabulator/issues/5030
+    it.each([
+        ["keeps padding while row zero is offscreen", 2, 2 * ROW_HEIGHT, ROW_HEIGHT],
+        ["uses the first drawn row to estimate negative padding", 3, ROW_HEIGHT - 1, 2 * ROW_HEIGHT],
+        ["clears padding once row zero is drawn", 1, ROW_HEIGHT + 5, 0],
+    ])("%s", (description, previousTop, previousPadding, expectedPadding) => {
+        const {renderer, rows, tableElement} = buildTable();
+        const firstDrawnRow = rows[previousTop - 1];
+
+        renderer.vDomTop = previousTop;
+        renderer.vDomTopPad = previousPadding;
+        renderer.vDomRowHeight = ROW_HEIGHT;
+        firstDrawnRow.initialized = true;
+        tableElement.appendChild(rows[previousTop].getElement());
+
+        renderer._addTopRow(rows, ROW_HEIGHT);
+
+        expect(tableElement.firstChild).toBe(firstDrawnRow.getElement());
+        expect(tableElement.style.paddingTop).toBe(expectedPadding + "px");
+    });
+});
