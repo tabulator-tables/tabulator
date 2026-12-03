@@ -13,6 +13,7 @@ export default class Layout extends Module{
 		super(table, "layout");
 
 		this.mode = null;
+		this.hasFittedColumnWidths = false;
 
 		this.registerTableOption("layout", "fitData"); //layout type
 		this.registerTableOption("layoutColumnsOnNewData", false); //update column widths on setData
@@ -34,6 +35,12 @@ export default class Layout extends Module{
 
 		this.table.element.setAttribute("tabulator-layout", this.mode);
 		this.subscribe("column-init", this.initializeColumn.bind(this));
+
+		if(this.mode === "fitColumns"){
+			this.subscribe("column-width", () => {
+				this.hasFittedColumnWidths = false;
+			});
+		}
 	}
 
 	initializeColumn(column){
@@ -49,6 +56,12 @@ export default class Layout extends Module{
 		return this.mode;
 	}
 
+	refitColumns(previousWidth){
+		if(this.hasFittedColumnWidths && Math.round(this.table.columnManager.getWidth()) === previousWidth){
+			this.layout();
+		}
+	}
+
 	//trigger table layout
 	layout(dataChanged){
 
@@ -61,6 +74,7 @@ export default class Layout extends Module{
 			this.table.rowManager.normalizeHeight(true);
 		}
 
+		this.hasFittedColumnWidths = this.mode === "fitColumns";
 		this.dispatch("layout-refreshed");
 	}
 }
