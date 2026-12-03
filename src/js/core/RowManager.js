@@ -875,7 +875,10 @@ export default class RowManager extends CoreFeature{
 		if(scrollbarWidth !== this.scrollbarWidth){
 			this.scrollbarWidth = scrollbarWidth;
 			this.dispatch("scrollbar-vertical", scrollbarWidth);
+			return true;
 		}
+
+		return false;
 	}
 	
 	initializeRenderer(){
@@ -1030,6 +1033,16 @@ export default class RowManager extends CoreFeature{
 		}
 	}
 	
+	normalizeRowHeight(row){
+		const previousScrollbarWidth = this.scrollbarWidth;
+
+		row.normalizeHeight(true);
+
+		if(this.scrollBarCheck()){
+			this.table.modules.layout.refitColumns(this.element.offsetWidth - previousScrollbarWidth);
+		}
+	}
+
 	//normalize height of active rows
 	normalizeHeight(force){
 		this.activeRows.forEach(function(row){
