@@ -190,6 +190,12 @@ export default class VirtualDomHorizontal extends Renderer{
 	}
 	
 	reinitializeColumnWidths(columns){
+		columns.forEach((column) => {
+			if(column.visible && column.modules.frozen){
+				column.reinitializeWidth();
+			}
+		});
+
 		for(let i = this.leftCol; i <= this.rightCol; i++){
 			let col = this.columns[i];
 			
