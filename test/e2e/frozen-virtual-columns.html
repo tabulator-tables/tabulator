@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Virtual frozen column widths</title>
+  <link rel="stylesheet" href="../../dist/css/tabulator.min.css">
+</head>
+<body>
+  <div id="table" style="width: 600px"></div>
+  <script src="../../dist/js/tabulator.js"></script>
+  <script>
+    const right = new URLSearchParams(location.search).has("right");
+    window.columns = (count) => Array.from({length: count}, (_, i) => ({
+      title: "Column " + i,
+      field: "c" + i,
+      frozen: right ? i >= count - 3 : i < 3,
+    }));
+    window.table = new Tabulator("#table", {
+      height: 300,
+      layout: "fitData",
+      renderHorizontal: "virtual",
+      data: Array.from({length: 30}, (_, row) => Object.fromEntries(
+        Array.from({length: 40}, (_, col) => ["c" + col, "Row " + row + " column " + col])
+      )),
+      columns: window.columns(40),
+    });
+  </script>
+</body>
+</html>
