@@ -259,15 +259,22 @@ export default class MoveColumns extends Module{
 		if(e.which === 1 || this.touchMove){
 			this._unbindMouseMove();
 			
-			this.placeholderElement.parentNode.insertBefore(this.moving.getElement(), this.placeholderElement.nextSibling);
-			this.placeholderElement.parentNode.removeChild(this.placeholderElement);
-			this.hoverElement.parentNode.removeChild(this.hoverElement);
+			//the header can be rebuilt mid drag (eg. a setColumns or redraw call), detaching the
+			//placeholder, in which case there is nothing left to drop the column into
+			if(this.moving && this.placeholderElement.parentNode){
+				this.placeholderElement.parentNode.insertBefore(this.moving.getElement(), this.placeholderElement.nextSibling);
+				this.placeholderElement.parentNode.removeChild(this.placeholderElement);
+				
+				if(this.toCol){
+					this.table.columnManager.moveColumnActual(this.moving, this.toCol, this.toColAfter);
+				}
+			}
+			
+			if(this.hoverElement && this.hoverElement.parentNode){
+				this.hoverElement.parentNode.removeChild(this.hoverElement);
+			}
 			
 			this.table.element.classList.remove("tabulator-block-select");
-			
-			if(this.toCol){
-				this.table.columnManager.moveColumnActual(this.moving, this.toCol, this.toColAfter);
-			}
 
 			this.moving = false;
 			this.toCol = false;
