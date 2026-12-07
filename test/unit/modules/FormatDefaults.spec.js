@@ -618,6 +618,10 @@ describe("Format default formatters", function(){
 			expect(run("datetimediff", "<img src=x>", withDate({ invalidPlaceholder: true })).result).toBe("&lt;img src&#x3D;x&gt;");
 		});
 
+		it("returns an unparseable value that is not a string as it is for invalidPlaceholder true", () => {
+			expect(run("datetimediff", 5, withDate({ invalidPlaceholder: true })).result).toBe(5);
+		});
+
 		// https://github.com/tabulator-tables/tabulator/issues/4387
 		it("leaves a string invalidPlaceholder unescaped", () => {
 			expect(run("datetimediff", "bad", withDate({ invalidPlaceholder: "<b>n/a</b>" })).result).toBe("<b>n/a</b>");
