@@ -30,7 +30,8 @@ export default function (cell, formatterParams, onRendered) {
 		} else {
 
 			if (invalid === true) {
-				return value;
+				// https://github.com/tabulator-tables/tabulator/issues/4387
+				return typeof value === "string" ? this.sanitizeHTML(value) : value;
 			} else if (typeof invalid === "function") {
 				return invalid(value);
 			} else {

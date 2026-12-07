@@ -525,6 +525,16 @@ describe("Format default formatters", function(){
 			expect(run("datetime", value, params).result).toBe(expected);
 		});
 
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		it("escapes markup in an unparseable value returned for invalidPlaceholder true", () => {
+			expect(run("datetime", "<img src=x>", { invalidPlaceholder: true }).result).toBe("&lt;img src&#x3D;x&gt;");
+		});
+
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		it("leaves a string invalidPlaceholder unescaped", () => {
+			expect(run("datetime", "bad", { invalidPlaceholder: "<b>n/a</b>" }).result).toBe("<b>n/a</b>");
+		});
+
 		it.each([
 			[null, {}],
 			[undefined, {}],
@@ -601,6 +611,16 @@ describe("Format default formatters", function(){
 			["1620604800000", { inputFormat: "x", invalidPlaceholder: "(invalid)" }, "(invalid)"],
 		])("returns the placeholder path for %p with %p", (value, params, expected) => {
 			expect(run("datetimediff", value, withDate(params)).result).toBe(expected);
+		});
+
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		it("escapes markup in an unparseable value returned for invalidPlaceholder true", () => {
+			expect(run("datetimediff", "<img src=x>", withDate({ invalidPlaceholder: true })).result).toBe("&lt;img src&#x3D;x&gt;");
+		});
+
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		it("leaves a string invalidPlaceholder unescaped", () => {
+			expect(run("datetimediff", "bad", withDate({ invalidPlaceholder: "<b>n/a</b>" })).result).toBe("<b>n/a</b>");
 		});
 
 		it.each([
