@@ -739,6 +739,20 @@ describe("Format default formatters", function(){
 			expect(out.el.getAttribute("aria-label")).toBe("0");
 			expect(out.result.querySelectorAll('polygon[fill="#FFEA00"]').length).toBe(0);
 		});
+
+		it.each([
+			[1e-7],
+			[true],
+		])("shows no active star and labels the cell 0 for %p", (value) => {
+			const out = run("star", value);
+
+			expect(out.el.getAttribute("aria-label")).toBe("0");
+			expect(out.result.querySelectorAll('polygon[fill="#FFEA00"]').length).toBe(0);
+		});
+
+		it("still reads a bigint as its whole number", () => {
+			expect(starCount(run("star", 3n)).active).toBe(3);
+		});
 	});
 
 	describe("traffic", function(){
