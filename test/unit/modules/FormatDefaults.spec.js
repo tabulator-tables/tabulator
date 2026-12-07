@@ -675,6 +675,19 @@ describe("Format default formatters", function(){
 			expect(warn).toHaveBeenCalledWith("Missing display value for 3");
 		});
 
+		it("returns the value and warns for a key inherited from Object.prototype", () => {
+			const warn = spyConsole("warn");
+
+			expect(run("lookup", "toString", { 1: "One" }).result).toBe("toString");
+			expect(run("lookup", "constructor", { 1: "One" }).result).toBe("constructor");
+			expect(warn).toHaveBeenCalledTimes(2);
+			expect(warn).toHaveBeenCalledWith("Missing display value for toString");
+		});
+
+		it("returns the display value for a key named like an inherited one", () => {
+			expect(run("lookup", "toString", { toString: "T" }).result).toBe("T");
+		});
+
 		it("looks up undefined as the key undefined", () => {
 			expect(run("lookup", undefined, { undefined: "U" }).result).toBe("U");
 		});
