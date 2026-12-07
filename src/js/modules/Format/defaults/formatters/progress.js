@@ -94,7 +94,7 @@ export default function(cell, formatterParams = {}, onRendered){ //progress bar
 	barContainer.style.width = "100%";
 	barContainer.style.height = "100%";
 
-	if(legend){
+	if(legend || legend === 0){
 		var legendEl = document.createElement("div");
 		legendEl.style.position = "absolute";
 		legendEl.style.top = 0;
@@ -124,7 +124,7 @@ export default function(cell, formatterParams = {}, onRendered){ //progress bar
 		element.appendChild(barContainer);
 		barContainer.appendChild(barEl);
 
-		if(legend){
+		if(legend || legend === 0){
 			barContainer.appendChild(legendEl);
 		}
 	});

@@ -955,6 +955,14 @@ describe("Format default formatters", function(){
 			expect(legend.style.textAlign).toBe("center");
 		});
 
+		it("shows the legend 0 for legend true and the value 0", () => {
+			expect(layers(runRendered("progress", 0, { legend: true })).legend.innerHTML).toBe("0");
+		});
+
+		it("shows the legend 0 returned by a legend function", () => {
+			expect(layers(runRendered("progress", 50, { legend: () => 0 })).legend.innerHTML).toBe("0");
+		});
+
 		it("shows a legend string", () => {
 			expect(layers(runRendered("progress", 50, { legend: "L" })).legend.innerHTML).toBe("L");
 		});
