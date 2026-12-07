@@ -8,5 +8,6 @@ export default function(cell, formatterParams, onRendered){
 		cell.getElement().style.whiteSpace = "pre-wrap";
 	}
 
-	return JSON.stringify(value, replacer, indent);
+	// https://github.com/tabulator-tables/tabulator/issues/4387
+	return this.sanitizeHTML(JSON.stringify(value, replacer, indent));
 }

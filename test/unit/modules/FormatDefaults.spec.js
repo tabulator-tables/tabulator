@@ -667,7 +667,7 @@ describe("Format default formatters", function(){
 		});
 
 		// https://github.com/tabulator-tables/tabulator/issues/4387
-		test.failing("escapes a markup value missing from the map and still warns", () => {
+		it("escapes a markup value missing from the map and still warns", () => {
 			const warn = spyConsole("warn");
 
 			expect(run("lookup", "<b>x</b>", { 1: "One" }).result).toBe(SANITIZED_MARKUP);
@@ -1164,68 +1164,85 @@ describe("Format default formatters", function(){
 			expect(run("array", value).result).toBe(value);
 		});
 
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		it("escapes a non-array string value", () => {
+			expect(run("array", "<b>x</b>").result).toBe(SANITIZED_MARKUP);
+		});
+
 		it("joins with a delimiter that holds markup as given", () => {
 			expect(run("array", ["a", "b"], { delimiter: "<br>" }).result).toBe("a<br>b");
 		});
 
 		// https://github.com/tabulator-tables/tabulator/issues/4387
-		test.failing("escapes each item before joining", () => {
+		it("escapes each item before joining", () => {
 			expect(run("array", ["<b>x</b>", "y"]).result).toBe("&lt;b&gt;x&lt;&#x2F;b&gt;,y");
 		});
 
 		// https://github.com/tabulator-tables/tabulator/issues/4387
-		test.failing("escapes each mapped item before joining", () => {
+		it("escapes each mapped item before joining", () => {
 			expect(run("array", [{ n: "<b>x</b>" }, { n: "y" }], { valueMap: "n" }).result).toBe("&lt;b&gt;x&lt;&#x2F;b&gt;,y");
 		});
 	});
 
 	describe("json", function(){
+		//the text a cell shows for the formatter's escaped output
+		function shown(result){
+			const el = document.createElement("div");
+
+			el.innerHTML = result;
+
+			return el.textContent;
+		}
+
 		it("serializes with a tab indent and keeps line breaks", () => {
 			const { result, el } = run("json", { a: 1, b: [1, 2] });
 
-			expect(result).toBe('{\n\t"a": 1,\n\t"b": [\n\t\t1,\n\t\t2\n\t]\n}');
+			expect(shown(result)).toBe('{\n\t"a": 1,\n\t"b": [\n\t\t1,\n\t\t2\n\t]\n}');
 			expect(el.style.whiteSpace).toBe("pre-wrap");
 		});
 
 		it("takes the indent", () => {
-			expect(run("json", { a: 1 }, { indent: 2 }).result).toBe('{\n  "a": 1\n}');
+			expect(shown(run("json", { a: 1 }, { indent: 2 }).result)).toBe('{\n  "a": 1\n}');
 		});
 
 		it("keeps the indent but not pre-wrap with multiline false", () => {
 			const { result, el } = run("json", { a: 1 }, { multiline: false });
 
-			expect(result).toBe('{\n\t"a": 1\n}');
+			expect(shown(result)).toBe('{\n\t"a": 1\n}');
 			expect(el.style.whiteSpace).toBe("");
 		});
 
 		it("takes a replacer list and a replacer function", () => {
-			expect(run("json", { a: 1, b: 2 }, { replacer: ["a"] }).result).toBe('{\n\t"a": 1\n}');
-			expect(run("json", { a: 1, b: 2 }, { replacer: (key, value) => key === "b" ? undefined : value }).result).toBe('{\n\t"a": 1\n}');
+			expect(shown(run("json", { a: 1, b: 2 }, { replacer: ["a"] }).result)).toBe('{\n\t"a": 1\n}');
+			expect(shown(run("json", { a: 1, b: 2 }, { replacer: (key, value) => key === "b" ? undefined : value }).result)).toBe('{\n\t"a": 1\n}');
 		});
 
 		it.each([
 			[null, "null"],
 			[undefined, undefined],
-			["", '""'],
 			[0, "0"],
 		])("serializes %p as %p", (value, expected) => {
 			expect(run("json", value).result).toBe(expected);
+		});
+
+		it("shows an empty string as two quotes", () => {
+			expect(shown(run("json", "").result)).toBe('""');
 		});
 
 		it.each([
 			[0],
 			[""],
 		])("falls back to a tab for the indent %p", (indent) => {
-			expect(run("json", { a: 1 }, { indent }).result).toBe('{\n\t"a": 1\n}');
+			expect(shown(run("json", { a: 1 }, { indent }).result)).toBe('{\n\t"a": 1\n}');
 		});
 
 		// https://github.com/tabulator-tables/tabulator/issues/4387
-		test.failing("escapes a string value that holds markup", () => {
+		it("escapes a string value that holds markup", () => {
 			expect(run("json", "<b>x</b>").result).toBe("&quot;&lt;b&gt;x&lt;&#x2F;b&gt;&quot;");
 		});
 
 		// https://github.com/tabulator-tables/tabulator/issues/4387
-		test.failing("escapes markup inside an object", () => {
+		it("escapes markup inside an object", () => {
 			expect(run("json", { a: "<b>x</b>" }).result).toBe("{\n\t&quot;a&quot;: &quot;&lt;b&gt;x&lt;&#x2F;b&gt;&quot;\n}");
 		});
 	});
