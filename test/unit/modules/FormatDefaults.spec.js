@@ -1003,6 +1003,10 @@ describe("Format default formatters", function(){
 		it("sets no color for null", () => {
 			expect(run("color", null).el.style.backgroundColor).toBe("");
 		});
+
+		it("sets a color written with a slash", () => {
+			expect(run("color", "rgb(255 0 0 / 50%)").el.style.backgroundColor).not.toBe("");
+		});
 	});
 
 	describe("buttonTick and buttonCross", function(){
