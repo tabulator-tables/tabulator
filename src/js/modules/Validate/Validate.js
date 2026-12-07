@@ -65,7 +65,11 @@ export default class Validate extends Module{
 			}
 		}
 
-		cell.getElement().classList.remove("tabulator-validation-fail");
+		var element = cell.getElement();
+		
+		if(element){
+			element.classList.remove("tabulator-validation-fail");
+		}
 	}
 	
 	editedClear(cell){

@@ -491,7 +491,7 @@ export default class Edit extends Module{
 	 */
 	clearEditor(cancel, e){
 		var cell = this.currentCell,
-		cellEl;
+		cellEl, rowEl;
 		
 		this.invalidEdit = false;
 		
@@ -499,14 +499,21 @@ export default class Edit extends Module{
 			this.currentCell = false;
 			
 			cellEl = cell.getElement();
+			rowEl = cell.row.getElement();
 			
 			this.dispatch("edit-editor-clear", cell, cancel, e);
 			
-			cellEl.classList.remove("tabulator-editing");
+			//the cell or its row can be deleted while the editor is open (eg. a row reformat),
+			//leaving no element to clean up, the redraw block below must still be released
+			if(cellEl){
+				cellEl.classList.remove("tabulator-editing");
+				
+				while(cellEl.firstChild) cellEl.removeChild(cellEl.firstChild);
+			}
 			
-			while(cellEl.firstChild) cellEl.removeChild(cellEl.firstChild);
-			
-			cell.row.getElement().classList.remove("tabulator-editing");
+			if(rowEl){
+				rowEl.classList.remove("tabulator-editing");
+			}
 			
 			cell.table.element.classList.remove("tabulator-editing");
 		}
