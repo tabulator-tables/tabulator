@@ -644,6 +644,19 @@ describe("Format default formatters", function(){
 			expect(run("datetimediff", "2021-05-13 00:00:00", withDate({ suffix: true })).result).toBe("3 true");
 		});
 
+		it.each([
+			["2021-05-10 00:00:01", { unit: "years" }, "0"],
+			["2021-05-10 00:00:30", { unit: "years" }, "0"],
+			["2021-05-09 23:59:59", { unit: "years" }, "0"],
+			["2021-05-10 00:00:01", { unit: "months" }, "0"],
+			["2021-05-10 00:00:00.050", { inputFormat: "yyyy-MM-dd HH:mm:ss.SSS", unit: "days" }, "0"],
+			["2021-05-09 23:59:59", { unit: "days", suffix: "d" }, "0 d"],
+			["2022-05-10 00:00:00", { unit: "years" }, "1"],
+			["2021-05-11 12:00:00", { unit: "days" }, "1"],
+		])("measures %p with %p as %p, a small difference as 0", (value, params, expected) => {
+			expect(run("datetimediff", value, withDate(params)).result).toBe(expected);
+		});
+
 		it("returns NaN for a list of units without humanize", () => {
 			expect(run("datetimediff", "2021-05-13 00:00:00", withDate({ unit: ["days", "hours"] })).result).toBe("NaN");
 		});
