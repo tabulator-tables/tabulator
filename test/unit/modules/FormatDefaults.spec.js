@@ -750,6 +750,10 @@ describe("Format default formatters", function(){
 			expect(out.result.querySelectorAll('polygon[fill="#FFEA00"]').length).toBe(0);
 		});
 
+		it("clamps Infinity to the number of stars", () => {
+			expect(starCount(run("star", Infinity))).toEqual({ total: 5, active: 5, label: "5" });
+		});
+
 		it("still reads a bigint as its whole number", () => {
 			expect(starCount(run("star", 3n)).active).toBe(3);
 		});
