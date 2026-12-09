@@ -85,7 +85,8 @@ export default {
 	},
 	"unique":function(values, data, calcParams){
 		var unique = values.filter((value, index) => {
-			return (values || value === 0) && values.indexOf(value) === index;
+			//skip empty cells, matching the count calculation (https://github.com/tabulator-tables/tabulator/issues/4595)
+			return value !== null && typeof value !== "undefined" && value !== "" && values.indexOf(value) === index;
 		});
 
 		return unique.length;

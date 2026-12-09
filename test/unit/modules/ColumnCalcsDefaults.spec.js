@@ -19,4 +19,24 @@ describe("ColumnCalcs default calculations", () => {
             expect(count([])).toBe(0);
         });
     });
+
+    describe("unique", () => {
+        const unique = (values) => calculations.unique(values, [], {});
+
+        test("counts distinct values including 0 and false", () => {
+            expect(unique([1, 2, 2, 3])).toBe(3);
+            expect(unique([0, 0, 5])).toBe(2);
+            expect(unique([false, true, false])).toBe(2);
+        });
+
+        // https://github.com/tabulator-tables/tabulator/issues/4595
+        test("does not count null, undefined or empty string cells", () => {
+            expect(unique([null, undefined, ""])).toBe(0);
+            expect(unique(["a", null, "a", undefined, "", "b"])).toBe(2);
+        });
+
+        test("returns 0 for no values", () => {
+            expect(unique([])).toBe(0);
+        });
+    });
 });
