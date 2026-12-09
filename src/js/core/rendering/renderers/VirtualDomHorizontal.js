@@ -344,7 +344,7 @@ export default class VirtualDomHorizontal extends Renderer{
 					this.getVisibleRows().forEach((row) => {
 						if(row.type !== "group"){
 							var cell = row.getCell(column);
-							row.getElement().insertBefore(cell.getElement(), row.getCell(this.columns[this.rightCol]).getElement().nextSibling);
+							row.getElement().insertBefore(cell.getElement(), this._rightInsertAnchor(row));
 							cell.cellRendered();
 						}
 					});
@@ -450,6 +450,9 @@ export default class VirtualDomHorizontal extends Renderer{
 							} catch (ex) {
 								console.warn("Could not removeColRight", ex.message);
 							}
+
+							//https://github.com/tabulator-tables/tabulator/issues/5037
+							this.dispatch("cell-detached", cell);
 						}
 					});
 					
@@ -494,6 +497,9 @@ export default class VirtualDomHorizontal extends Renderer{
 							} catch (ex) {
 								console.warn("Could not removeColLeft", ex.message);
 							}
+
+							//https://github.com/tabulator-tables/tabulator/issues/5037
+							this.dispatch("cell-detached", cell);
 						}
 					});
 					
@@ -516,6 +522,17 @@ export default class VirtualDomHorizontal extends Renderer{
 		if(changes){
 			this.tableElement.style.paddingLeft = this.vDomPadLeft + "px";
 		}
+	}
+	
+	//https://github.com/tabulator-tables/tabulator/issues/5037
+	_rightInsertAnchor(row){
+		var anchor = row.getCell(this.columns[this.rightCol]).getElement().nextSibling;
+		
+		if(anchor && anchor.classList && anchor.classList.contains("tabulator-col-resize-handle")){
+			anchor = anchor.nextSibling;
+		}
+		
+		return anchor;
 	}
 	
 	fitDataColActualWidthCheck(column){

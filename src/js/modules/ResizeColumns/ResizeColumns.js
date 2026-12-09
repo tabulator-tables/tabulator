@@ -30,6 +30,8 @@ export default class ResizeColumns extends Module{
 			
 			this.subscribe("cell-rendered", this.layoutCellHandles.bind(this));
 			this.subscribe("cell-delete", this.deInitializeComponent.bind(this));
+			//https://github.com/tabulator-tables/tabulator/issues/5037
+			this.subscribe("cell-detached", this.deInitializeComponent.bind(this));
 			
 			this.subscribe("cell-height", this.resizeHandle.bind(this));
 			this.subscribe("column-moved", this.columnLayoutUpdated.bind(this));
