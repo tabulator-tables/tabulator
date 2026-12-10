@@ -1,4 +1,5 @@
 import TabulatorFull from "../../../src/js/core/TabulatorFull.js";
+import pasteActions from "../../../src/js/modules/SelectRange/extensions/clipboard/pasteActions.js";
 
 const cellFields = (cells) => cells.map((cell) => [cell.getField(), cell.getValue()]);
 
@@ -130,6 +131,29 @@ describe("Range.setData", () => {
 		table.columnManager.getColumnByField("age").modules.edit.check = false;
 
 		range.setData([["X", 8], ["Y", 9]]);
+
+		expect(table.getData()).toEqual([
+			{ name: "X", age: 1 },
+			{ name: "Y", age: 2 },
+		]);
+	});
+
+	test("clearValues skips non-editable cells", () => {
+		table.columnManager.getColumnByField("age").modules.edit.check = false;
+
+		range.clearValues();
+
+		expect(table.getData()).toEqual([
+			{ name: undefined, age: 1 },
+			{ name: undefined, age: 2 },
+		]);
+	});
+
+	test("a range paste skips non-editable cells", () => {
+		table.columnManager.getColumnByField("age").modules.edit.check = false;
+		table.modules.selectRange.activeRange = range;
+
+		pasteActions.range.call(table.modules.clipboard, [{ name: "X", age: 8 }, { name: "Y", age: 9 }]);
 
 		expect(table.getData()).toEqual([
 			{ name: "X", age: 1 },
