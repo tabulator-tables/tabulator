@@ -316,8 +316,9 @@ export default class Popup extends CoreFeature{
 	}
 	
 	/** @param {KeyboardEvent} e */
+	// https://github.com/tabulator-tables/tabulator/issues/5049
 	_escapeCheck(e){
-		if(e.key == 27){
+		if(e.key === "Escape"){
 			this.hide();
 		}
 	}
