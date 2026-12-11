@@ -32,7 +32,17 @@ export default {
 					rows = rows.slice(startRow, startRow + rowWidth);
 					
 					rows.forEach((row, i) => {
-						row.updateData(data[i % dataLength]);
+						var rowData = Object.assign({}, data[i % dataLength]);
+
+						if(this.table.modExists("edit")){
+							row.getCells().forEach((cell) => {
+								if(!this.table.modules.edit.allowEdit(cell)){
+									delete rowData[cell.column.getField()];
+								}
+							});
+						}
+
+						row.updateData(rowData);
 					});
 					
 					this.table.restoreRedraw();

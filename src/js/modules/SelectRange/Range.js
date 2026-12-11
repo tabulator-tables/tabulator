@@ -362,7 +362,7 @@ export default class Range extends CoreFeature{
 	}
 	
 	clearValues(){
-		var cells = this.getCells();
+		var cells = this.getCells().filter((cell) => !this.table.modExists("edit") || this.table.modules.edit.allowEdit(cell));
 		var clearValue = this.table.options.selectableRangeClearCellsValue;
 		
 		this.table.blockRedraw();
