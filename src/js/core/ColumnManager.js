@@ -288,6 +288,11 @@ export default class ColumnManager extends CoreFeature {
 			this.dispatchExternal("columnsLoaded", this.getComponents());
 		}
 		
+		// https://github.com/tabulator-tables/tabulator/issues/5039
+		if(this.table.options.layout.startsWith("fitData")){
+			this.renderer.renderColumns();
+		}
+
 		this.rerenderColumns(false, true);
 		
 		this.redraw(true);
