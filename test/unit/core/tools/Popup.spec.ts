@@ -754,4 +754,24 @@ describe("Popup tool positioning", () => {
 			expect(resolvedTop(popup)).toBe(520);
 		});
 	});
+
+	describe("escape handling", () => {
+		it("hides the popup when Escape is pressed", () => {
+			const popup = createPopup({ width: 300, height: 100 });
+			popup.visible = true;
+
+			popup._escapeCheck(new KeyboardEvent("keydown", { key: "Escape" }));
+
+			expect(popup.visible).toBe(false);
+		});
+
+		it("does not hide the popup for unrelated keys", () => {
+			const popup = createPopup({ width: 300, height: 100 });
+			popup.visible = true;
+
+			popup._escapeCheck(new KeyboardEvent("keydown", { key: "Enter" }));
+
+			expect(popup.visible).toBe(true);
+		});
+	});
 });

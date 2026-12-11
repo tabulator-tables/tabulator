@@ -317,7 +317,7 @@ export default class Popup extends CoreFeature{
 	
 	/** @param {KeyboardEvent} e */
 	_escapeCheck(e){
-		if(e.key == 27){
+		if(e.key === "Escape"){
 			this.hide();
 		}
 	}
