@@ -774,8 +774,11 @@ export default class ColumnManager extends CoreFeature {
 		}
 		
 		if(force){
-			this.table.rowManager.resetScroll();
+			//https://github.com/tabulator-tables/tabulator/issues/5038
+			//reinitialize the rows before resetting the scroll position: the scroll event makes the virtual
+			//horizontal renderer work on the rows, which must not hold cells of a previous column set
 			this.table.rowManager.reinitialize();
+			this.table.rowManager.resetScroll();
 		}
 		
 		if(!this.confirm("table-redrawing", force)){
