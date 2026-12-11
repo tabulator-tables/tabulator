@@ -41,6 +41,42 @@ for (const rendererType of ["basic", "virtual"] as const) {
 			expect(Math.abs(scrollTop - 600)).toBeLessThanOrEqual(TOLERANCE);
 		});
 
+		test("blocked column moves rebuild the visible cells once in their final order", async ({ page }) => {
+			await openTable(page, rendererType);
+			await page.evaluate(() => window["table"].scrollToRow(100, "top", true));
+
+			const result = await page.evaluate(() => {
+				const table = window["table"];
+				const row = table.getRow(100);
+				const first = row.getCell("id").getElement();
+				const top = row.getElement().getBoundingClientRect().top;
+
+				table.blockRedraw();
+				table.moveColumn("value", "id", false);
+				const sameAfterFirst = row.getCell("id").getElement() === first;
+				table.moveColumn("name", "value", false);
+				const sameAfterSecond = row.getCell("id").getElement() === first;
+				table.restoreRedraw();
+
+				return {
+					sameAfterFirst, sameAfterSecond,
+					offset: row.getElement().getBoundingClientRect().top - top,
+				};
+			});
+			expect(result.sameAfterFirst).toBe(true);
+			expect(result.sameAfterSecond).toBe(true);
+			expect(Math.abs(result.offset)).toBeLessThanOrEqual(1);
+
+			for (const id of [100, 1, 100]) {
+				await page.evaluate((id) => window["table"].scrollToRow(id, "top", true), id);
+				const values = await page.evaluate((id) => Array.from(
+					window["table"].getRow(id).getElement().querySelectorAll(".tabulator-cell"),
+					(cell: HTMLElement) => cell.textContent,
+				), id);
+				expect(values).toEqual(["Row " + id, String((id * 37) % 1000), String(id)]);
+			}
+		});
+
 		test("deleting a row below the viewport does not scroll back to the top", async ({
 			page,
 		}) => {

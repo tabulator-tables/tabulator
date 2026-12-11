@@ -531,7 +531,11 @@ export default class ColumnManager extends CoreFeature {
 		
 		this.verticalAlignHeaders();
 		
-		this.table.rowManager.reinitialize();
+		if(this.redrawBlock){
+			this.table.rowManager.columnOrderChanged = true;
+		}else{
+			this.table.rowManager.reinitialize();
+		}
 	}
 	
 	moveColumnActual(from, to, after){
