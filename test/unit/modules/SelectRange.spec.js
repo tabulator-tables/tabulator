@@ -236,3 +236,132 @@ describe("SelectRange with cell editing", () => {
         expect(cell.getElement().querySelector("input")).toBeNull();
     });
 });
+
+// https://github.com/tabulator-tables/tabulator/issues/5000
+describe("SelectRange overlay layout scheduling", () => {
+    /** @type {TabulatorFull} */
+    let tabulator;
+    /** @type {SelectRange} */
+    let selectRangeMod;
+    let offsetSpies;
+    let frames;
+    let frameSpies;
+
+    const runFrames = () => frames.splice(0).forEach((callback) => callback());
+    const dispatch = (...args) => tabulator.eventBus.dispatch(...args);
+
+    beforeAll(() => {
+        // Without layout Tabulator would skip rendering the table body
+        offsetSpies = [
+            jest
+                .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+                .mockReturnValue(30),
+            jest
+                .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+                .mockReturnValue(100),
+        ];
+    });
+
+    afterAll(() => {
+        offsetSpies.forEach((spy) => spy.mockRestore());
+    });
+
+    beforeEach(async () => {
+        frames = [];
+        frameSpies = [
+            jest
+                .spyOn(window, "requestAnimationFrame")
+                .mockImplementation((callback) => frames.push(callback)),
+            jest.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {}),
+        ];
+
+        const el = document.createElement("div");
+        el.id = "select-range-layout-test";
+        document.body.appendChild(el);
+
+        tabulator = new TabulatorFull("#select-range-layout-test", {
+            data: [
+                { id: 1, name: "John" },
+                { id: 2, name: "Jane" },
+            ],
+            columns: [
+                { title: "ID", field: "id" },
+                { title: "Name", field: "name" },
+            ],
+            selectableRange: true,
+            renderVertical: "basic",
+        });
+        selectRangeMod = tabulator.module("selectRange");
+
+        await new Promise((resolve) => tabulator.on("tableBuilt", resolve));
+
+        // Building the table schedules a layout of its own
+        runFrames();
+    });
+
+    afterEach(() => {
+        frameSpies.forEach((spy) => spy.mockRestore());
+        tabulator?.destroy();
+        document.getElementById("select-range-layout-test")?.remove();
+    });
+
+    it.each([
+        ["scroll-vertical", () => 10],
+        ["scroll-horizontal", () => 10],
+        ["cell-height", () => selectRangeMod.getActiveCell()],
+        ["column-width", () => selectRangeMod.getTableColumns()[0]],
+    ])("should not hide the overlay on %s", (event, getArg) => {
+        selectRangeMod.overlay.style.visibility = "visible";
+
+        dispatch(event, getArg());
+
+        expect(selectRangeMod.overlay.style.visibility).toBe("visible");
+    });
+
+    it("should lay out ranges once per frame however many changes occur", () => {
+        const layoutRanges = jest.spyOn(selectRangeMod, "layoutRanges");
+
+        dispatch("scroll-vertical");
+        dispatch("scroll-horizontal");
+        dispatch("cell-height", selectRangeMod.getActiveCell());
+
+        expect(frames.length).toBe(1);
+        expect(layoutRanges).not.toHaveBeenCalled();
+
+        runFrames();
+
+        expect(layoutRanges).toHaveBeenCalledTimes(1);
+    });
+
+    it("should schedule another layout once the frame has run", () => {
+        dispatch("scroll-vertical");
+        runFrames();
+        dispatch("scroll-vertical");
+
+        expect(frames.length).toBe(1);
+    });
+
+    it("should cancel a pending layout when the table is destroyed", () => {
+        dispatch("scroll-vertical");
+
+        tabulator.destroy();
+        tabulator = null;
+
+        expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+    });
+
+    it("should hide the active cell outline only while its cell is not rendered", () => {
+        const rowElement = selectRangeMod.getActiveCell().row.getElement();
+        const parent = rowElement.parentNode;
+
+        rowElement.remove();
+        selectRangeMod.layoutRanges();
+
+        expect(selectRangeMod.activeRangeCellElement.style.display).toBe("none");
+
+        parent.appendChild(rowElement);
+        selectRangeMod.layoutRanges();
+
+        expect(selectRangeMod.activeRangeCellElement.style.display).toBe("");
+    });
+});
