@@ -10,7 +10,7 @@ export default function(cell, formatterParams, onRendered){
 
 		if(DT.isDateTime(value)){
 			newDatetime = value;
-		}else if(inputFormat === "x"){
+		}else if(inputFormat === "x" && typeof value === "number"){
 			newDatetime = DT.fromMillis(value);	
 		}else if(inputFormat === "iso"){
 			newDatetime = DT.fromISO(String(value));
@@ -26,7 +26,8 @@ export default function(cell, formatterParams, onRendered){
 			return newDatetime.toFormat(outputFormat);
 		}else{
 			if(invalid === true || !value){
-				return value;
+				// https://github.com/tabulator-tables/tabulator/issues/4387
+				return invalid === true && typeof value === "string" ? this.sanitizeHTML(value) : value;
 			}else if(typeof invalid === "function"){
 				return invalid(value);
 			}else{

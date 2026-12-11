@@ -23,8 +23,10 @@ export default function(cell, formatterParams, onRendered){
 			value = valueMap(value);
 		}
 
-		return value.join(delimiter);
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		return value.map((item) => this.sanitizeHTML(item)).join(delimiter);
 	}else{
-		return value;
+		// https://github.com/tabulator-tables/tabulator/issues/4387
+		return typeof value === "string" ? this.sanitizeHTML(value) : value;
 	}
 }

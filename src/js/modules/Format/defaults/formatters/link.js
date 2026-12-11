@@ -13,7 +13,7 @@ export default function(cell, formatterParams, onRendered){
 		var item = path.shift(),
 		value = data[item];
 		
-		if(path.length && typeof value === "object"){
+		if(path.length && value !== null && typeof value === "object"){
 			return labelTraverse(path, value);
 		}
 

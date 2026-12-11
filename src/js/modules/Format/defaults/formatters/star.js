@@ -17,9 +17,10 @@ export default function(cell, formatterParams, onRendered){
 	star.setAttribute("xml:space", "preserve");
 	star.style.padding = "0 1px";
 
-	value = value && !Number.isNaN(value) ? parseInt(value) : 0;
+	//parseFloat, not parseInt: parseInt reads 1e-7 as 1, and true is not a number
+	value = value && !Number.isNaN(Number(value)) ? Math.trunc(parseFloat(value)) : 0;
 
-	value = Math.max(0, Math.min(value, maxStars));
+	value = Math.max(0, Math.min(Number.isNaN(value) ? 0 : value, maxStars));
 
 	for(var i=1;i<= maxStars;i++){
 		var nextStar = star.cloneNode(true);
