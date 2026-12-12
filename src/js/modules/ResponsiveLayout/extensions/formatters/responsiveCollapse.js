@@ -1,7 +1,10 @@
 export default function(cell, formatterParams, onRendered){
-	var el = document.createElement("div"),
+	// https://github.com/tabulator-tables/tabulator/issues/4815
+	var el = document.createElement("button"),
 	config = cell.getRow()._row.modules.responsiveLayout;
 
+	el.type = "button";
+	el.setAttribute("aria-label", "Row details");
 	el.classList.add("tabulator-responsive-collapse-toggle");
 	
 	el.innerHTML = `<svg class='tabulator-responsive-collapse-toggle-open' viewbox="0 0 24 24">
@@ -19,6 +22,7 @@ export default function(cell, formatterParams, onRendered){
 		var collapseEl = config.element;
 
 		config.open = isOpen;
+		el.setAttribute("aria-expanded", String(isOpen));
 
 		if(collapseEl){
 
@@ -33,9 +37,15 @@ export default function(cell, formatterParams, onRendered){
 	}
 
 	el.addEventListener("click", function(e){
+		var focused = document.activeElement === el;
+
 		e.stopImmediatePropagation();
 		toggleList(!config.open);
 		cell.getTable().rowManager.adjustTableSize();
+
+		if(focused && document.activeElement === document.body){
+			el.focus({preventScroll: true});
+		}
 	});
 
 	toggleList(config.open);

@@ -47,6 +47,16 @@ export default class ResponsiveLayout extends Module{
 	}
 
 	tableRedraw(force){
+		// A resize after toggling details can detach and reinsert the focused button.
+		var active = document.activeElement;
+		if(this.mode === "collapse" && active && this.table.element.contains(active) && active.classList.contains("tabulator-responsive-collapse-toggle")){
+			Promise.resolve().then(() => {
+				if(document.activeElement === document.body && this.table.element.contains(active)){
+					active.focus({preventScroll: true});
+				}
+			});
+		}
+
 		if(["fitColumns", "fitDataStretch"].indexOf(this.layoutMode()) === -1){
 			if(!force){
 				this.update();
