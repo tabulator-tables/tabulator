@@ -483,6 +483,14 @@ export default class Filter extends Module{
 						// editorElement.off("change blur"); //prevent blur from triggering filter and preventing selection click
 						}
 
+						// https://github.com/tabulator-tables/tabulator/issues/4850
+						if(editorElement.type === "search"){
+							editorElement.addEventListener("input", function(e){
+								if(editorElement.value === ""){
+									searchTrigger(e);
+								}
+							});
+						}
 					}
 
 					//prevent input and select elements from propagating click to column sorters etc

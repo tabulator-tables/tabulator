@@ -237,6 +237,12 @@ export default class Edit{
 		input.addEventListener("blur", this._inputBlur.bind(this));
 		input.addEventListener("keydown", this._inputKeyDown.bind(this));
 		input.addEventListener("search", this._inputSearch.bind(this));
+		// https://github.com/tabulator-tables/tabulator/issues/4850
+		input.addEventListener("input", () => {
+			if(this.isFilter && input.type === "search" && input.value === ""){
+				this._inputSearch();
+			}
+		});
 		
 		if(this.params.autocomplete){
 			input.addEventListener("keyup", this._inputKeyUp.bind(this));

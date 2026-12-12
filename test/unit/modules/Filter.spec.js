@@ -41,6 +41,40 @@ describe("Filter module", () => {
         document.getElementById("tabulator")?.remove();
     });
 
+    // https://github.com/tabulator-tables/tabulator/issues/4850
+    it.each([
+        ["input", true],
+        ["list", true],
+        ["input", false],
+    ])("handles clearing a %s header filter with only an input event (live: %s)", (editor, live) => {
+        tabulator.setColumns([{
+            title: "Name",
+            field: "name",
+            headerFilter: editor,
+            headerFilterParams: editor === "list" ? { values: ["John", "Jane"], clearable: true } : { search: !live },
+            headerFilterLiveFilter: live,
+        }]);
+        tabulator.setHeaderFilterValue("name", "John");
+        expect(tabulator.getDataCount("active")).toBe(1);
+
+        const input = tabulator.getColumn("name").getElement().querySelector("input");
+        expect(input.type).toBe("search");
+        jest.useFakeTimers();
+        try {
+            input.value = "";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            jest.advanceTimersByTime(tabulator.options.headerFilterLiveFilterDelay);
+            expect(tabulator.getDataCount("active")).toBe(live ? tableData.length : 1);
+
+            if (live) {
+                input.dispatchEvent(new Event("blur"));
+                expect(tabulator.getHeaderFilters()).toEqual([]);
+            }
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     it("should initialize with no filters", () => {
         const filters = filterMod.getFilters();
         expect(filters.length).toBe(0);
