@@ -6,6 +6,7 @@ export default class DataLoader extends CoreFeature{
 		
 		this.requestOrder = 0; //prevent requests coming out of sequence if overridden by another load request
 		this.loading = false;
+		this.errorTimeout = null;
 	}
 	
 	initialize(){}
@@ -39,42 +40,53 @@ export default class DataLoader extends CoreFeature{
 			var result = this.chain("data-load", [data, params, config, silent], false, Promise.resolve([]));
 			
 			return result.then((response) => {
-				if(!this.table.destroyed){
+				// https://github.com/tabulator-tables/tabulator/issues/3663
+				if(this.table.destroyed){
+					console.warn("Data Load Response Blocked - Table has been destroyed");
+				}else if(requestNo !== this.requestOrder){
+					console.warn("Data Load Response Blocked - An active data load request was blocked by an attempt to change table data while the request was being made");
+				}else{
 					if(!Array.isArray(response) && typeof response == "object"){
 						response = this.mapParams(response, this.objectInvert(this.table.options.dataReceiveParams));
 					}
 					
 					var rowData = this.chain("data-loaded", [response], null, response);
 					
-					if(requestNo == this.requestOrder){
+					if(this.isCurrentRequest(requestNo)){
 						this.clearAlert();
 						
 						if(rowData !== false){
 							this.dispatchExternal("dataLoaded", rowData);
 							this.table.rowManager.setData(rowData,  replace, typeof columnsChanged === "undefined" ? !replace : columnsChanged);
 						}
-					}else{
-						console.warn("Data Load Response Blocked - An active data load request was blocked by an attempt to change table data while the request was being made");
 					}
-				}else{
-					console.warn("Data Load Response Blocked - Table has been destroyed");
 				}
 			}).catch((error) => {
+				if(!this.isCurrentRequest(requestNo)){
+					return;
+				}
+
 				console.error("Data Load Error: ", error);
 				this.dispatchExternal("dataLoadError", error);
 				
-				if(!silent){
+				if(!silent && this.isCurrentRequest(requestNo)){
 					this.alertError();
 				}
 				
-				setTimeout(() => {
-					this.clearAlert();
+				clearTimeout(this.errorTimeout);
+				this.errorTimeout = setTimeout(() => {
+					if(!this.table.destroyed && !this.loading){
+						this.clearAlert();
+					}
 				}, this.table.options.dataLoaderErrorTimeout);
 			})
 				.finally(() => {
-					this.loading = false;
+					if(this.isCurrentRequest(requestNo)){
+						this.loading = false;
+					}
 				});
 		}else{
+			this.loading = false;
 			this.dispatchExternal("dataLoaded", data);
 			
 			if(!data){
@@ -106,8 +118,13 @@ export default class DataLoader extends CoreFeature{
 		return output;
 	}
 	
+	isCurrentRequest(requestNo){
+		return !this.table.destroyed && requestNo === this.requestOrder;
+	}
+
 	blockActiveLoad(){
 		this.requestOrder++;
+		this.loading = false;
 	}
 	
 	alertLoader(){
