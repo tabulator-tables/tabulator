@@ -815,6 +815,14 @@ export default class Page extends Module{
 			this.remoteRowCountEstimate = typeof data.last_row !== "undefined" ? data.last_row : (data.last_page * this.size - (this.page == data.last_page ? (this.size - data.data.length) : 0));
 			
 			if(this.progressiveLoad){
+				// https://github.com/tabulator-tables/tabulator/issues/3663
+				const requestNo = this.table.dataLoader.requestOrder;
+				const loadNext = () => {
+					if(this.table.dataLoader.isCurrentRequest(requestNo)){
+						this.nextPage();
+					}
+				};
+
 				switch(this.mode){
 					case "progressive_load":
 					
@@ -825,9 +833,7 @@ export default class Page extends Module{
 						}
 					
 						if(this.page < this.max){
-							setTimeout(() => {
-								this.nextPage();
-							}, this.table.options.progressiveLoadDelay);
+							setTimeout(loadNext, this.table.options.progressiveLoadDelay);
 						}
 						break;
 					
@@ -840,9 +846,7 @@ export default class Page extends Module{
 					
 						if(this.table.rowManager.element.scrollHeight <= (this.table.rowManager.element.clientHeight + margin)){
 							if(this.page < this.max){
-								setTimeout(() => {
-									this.nextPage();
-								});
+								setTimeout(loadNext);
 							}
 						}
 						break;

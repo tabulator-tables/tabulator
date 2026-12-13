@@ -152,3 +152,68 @@ describe("Page module", () => {
         expect(typeof pageMod.getPageSize()).toBe("number");
     });
 });
+
+// https://github.com/tabulator-tables/tabulator/issues/3663
+describe.each(["load", "scroll"])("progressiveLoad %s with remote filters", (mode) => {
+    let table;
+    let element;
+    let requests;
+
+    beforeEach(async () => {
+        requests = [];
+        element = document.createElement("div");
+        document.body.appendChild(element);
+        table = new TabulatorFull(element, {
+            columns: [{field: "id"}],
+            progressiveLoad: mode,
+            progressiveLoadDelay: 100,
+            filterMode: "remote",
+            ajaxRequestFunc: (url, config, params) => new Promise((resolve, reject) => {
+                requests.push({page: params.page, resolve: resolve, reject: reject});
+            }),
+        });
+
+        await new Promise((resolve) => table.on("tableBuilt", resolve));
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+        table.destroy();
+        element.remove();
+    });
+
+    it("ignores an older response after filtered rows arrive", async () => {
+        const previous = table.setData("/rows");
+        table.setFilter("id", "=", 2);
+        const processed = new Promise((resolve) => table.on("dataProcessed", resolve));
+        requests[1].resolve({last_page: 1, data: [{id: 2}]});
+        await processed;
+
+        requests[0].resolve({last_page: 1, data: [{id: 1}]});
+        await previous;
+        expect(table.getData()).toEqual([{id: 2}]);
+    });
+
+    it("keeps the filtered request active when the old request fails", async () => {
+        const onError = jest.fn();
+        table.on("dataLoadError", onError);
+        const previous = table.setData("/rows");
+        table.setFilter("id", "=", 2);
+        requests[0].reject(new Error("superseded"));
+        await previous;
+
+        expect(onError).not.toHaveBeenCalled();
+        expect(table.dataLoader.loading).toBe(true);
+    });
+
+    it("does not fetch another page while the new filter is loading", async () => {
+        jest.useFakeTimers();
+        const previous = table.setData("/rows");
+        requests[0].resolve({last_page: 2, data: [{id: 1}]});
+        await previous;
+
+        table.setFilter("id", "=", 2);
+        await jest.advanceTimersByTimeAsync(100);
+        expect(requests.map((request) => request.page)).toEqual([1, 1]);
+    });
+});
