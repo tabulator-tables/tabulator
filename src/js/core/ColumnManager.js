@@ -774,8 +774,8 @@ export default class ColumnManager extends CoreFeature {
 		}
 		
 		if(force){
-			this.table.rowManager.resetScroll();
 			this.table.rowManager.reinitialize();
+			this.table.rowManager.resetScroll();
 		}
 		
 		if(!this.confirm("table-redrawing", force)){
