@@ -67,7 +67,7 @@ export default class RowComponent {
 	}
 
 	normalizeHeight(){
-		this._row.normalizeHeight(true);
+		this._row.table.rowManager.normalizeRowHeight(this._row);
 	}
 
 	_getSelf(){

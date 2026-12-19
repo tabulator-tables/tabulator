@@ -13,6 +13,8 @@ export default class Layout extends Module{
 		super(table, "layout");
 
 		this.mode = null;
+		this.hasFittedColumnWidths = false;
+		this.restoreWidth = null;
 
 		this.registerTableOption("layout", "fitData"); //layout type
 		this.registerTableOption("layoutColumnsOnNewData", false); //update column widths on setData
@@ -34,6 +36,12 @@ export default class Layout extends Module{
 
 		this.table.element.setAttribute("tabulator-layout", this.mode);
 		this.subscribe("column-init", this.initializeColumn.bind(this));
+
+		if(this.mode === "fitColumns"){
+			this.subscribe("column-width", () => {
+				this.hasFittedColumnWidths = false;
+			});
+		}
 	}
 
 	initializeColumn(column){
@@ -49,11 +57,30 @@ export default class Layout extends Module{
 		return this.mode;
 	}
 
+	refitColumns(previousWidth){
+		if(!this.hasFittedColumnWidths){
+			return;
+		}
+
+		const rowManager = this.table.rowManager;
+		const width = rowManager.element.offsetWidth - rowManager.scrollbarWidth;
+
+		if(Math.round(this.table.columnManager.getWidth()) === previousWidth || width === this.restoreWidth){
+			this.layout();
+
+			// Minimum widths may prevent the columns from fitting the narrower viewport.
+			if(width < previousWidth){
+				this.restoreWidth = previousWidth;
+			}
+		}
+	}
+
 	//trigger table layout
 	layout(dataChanged){
 
 		var variableHeight = this.table.columnManager.columnsByIndex.find((column) => column.definition.variableHeight || column.definition.formatter === "textarea");
 		
+		this.restoreWidth = null;
 		this.dispatch("layout-refreshing");
 		Layout.modes[this.mode].call(this, this.table.columnManager.columnsByIndex, dataChanged);
 
@@ -61,6 +88,7 @@ export default class Layout extends Module{
 			this.table.rowManager.normalizeHeight(true);
 		}
 
+		this.hasFittedColumnWidths = this.mode === "fitColumns";
 		this.dispatch("layout-refreshed");
 	}
 }
