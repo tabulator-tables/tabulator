@@ -14,6 +14,7 @@ export default class Layout extends Module{
 
 		this.mode = null;
 		this.hasFittedColumnWidths = false;
+		this.restoreWidth = null;
 
 		this.registerTableOption("layout", "fitData"); //layout type
 		this.registerTableOption("layoutColumnsOnNewData", false); //update column widths on setData
@@ -57,8 +58,20 @@ export default class Layout extends Module{
 	}
 
 	refitColumns(previousWidth){
-		if(this.hasFittedColumnWidths && Math.round(this.table.columnManager.getWidth()) === previousWidth){
+		if(!this.hasFittedColumnWidths){
+			return;
+		}
+
+		const rowManager = this.table.rowManager;
+		const width = rowManager.element.offsetWidth - rowManager.scrollbarWidth;
+
+		if(Math.round(this.table.columnManager.getWidth()) === previousWidth || width === this.restoreWidth){
 			this.layout();
+
+			// Minimum widths may prevent the columns from fitting the narrower viewport.
+			if(width < previousWidth){
+				this.restoreWidth = previousWidth;
+			}
 		}
 	}
 
@@ -67,6 +80,7 @@ export default class Layout extends Module{
 
 		var variableHeight = this.table.columnManager.columnsByIndex.find((column) => column.definition.variableHeight || column.definition.formatter === "textarea");
 		
+		this.restoreWidth = null;
 		this.dispatch("layout-refreshing");
 		Layout.modes[this.mode].call(this, this.table.columnManager.columnsByIndex, dataChanged);
 
