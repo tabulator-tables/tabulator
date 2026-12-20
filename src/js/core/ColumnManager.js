@@ -288,6 +288,10 @@ export default class ColumnManager extends CoreFeature {
 			this.dispatchExternal("columnsLoaded", this.getComponents());
 		}
 		
+		if(this.table.options.layout === "fitColumns"){
+			this.renderer.renderColumns();
+		}
+		
 		this.rerenderColumns(false, true);
 		
 		this.redraw(true);
