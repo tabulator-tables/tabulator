@@ -2,6 +2,8 @@ import Module from '../../core/Module.js';
 
 import defaultFilters from './defaults/filters.js';
 
+let nextHeaderFilterLabelId = 0;
+
 export default class Filter extends Module{
 
 	static moduleName = "filter";
@@ -504,6 +506,8 @@ export default class Filter extends Module{
 				if(onRenderedCallback){
 					onRenderedCallback();
 				}
+
+				this._labelHeaderFilter(column, editorElement);
 			}
 		}else{
 			console.warn("Filter Error - Cannot add header filter, column has no field set:", column.definition.title);
@@ -526,6 +530,41 @@ export default class Filter extends Module{
 				column.modules.filter.headerElement.style.display = '';
 			}
 		});
+	}
+
+	// https://github.com/tabulator-tables/tabulator/issues/4673
+	_labelHeaderFilter(column, editorElement){
+		var title = column.titleElement,
+		root, id;
+
+		if(editorElement.tagName !== "TEXTAREA" && (editorElement.tagName !== "INPUT" || !["text", "search", "number"].includes(editorElement.type))){
+			return;
+		}
+
+		if(editorElement.hasAttribute("aria-label") || editorElement.hasAttribute("aria-labelledby") || editorElement.hasAttribute("title") || editorElement.labels?.length || !title || !title.textContent.trim()){
+			return;
+		}
+
+		if(editorElement.id && !editorElement.isConnected){
+			queueMicrotask(() => {
+				if(editorElement.isConnected && column.modules.filter.headerElement === editorElement){
+					this._labelHeaderFilter(column, editorElement);
+				}
+			});
+			return;
+		}
+
+		if(!title.id){
+			root = this.table.element.getRootNode();
+
+			do{
+				id = "tabulator-header-filter-label-" + ++nextHeaderFilterLabelId;
+			}while(root.getElementById?.(id));
+
+			title.id = id;
+		}
+
+		editorElement.setAttribute("aria-labelledby", title.id);
 	}
 
 	//programmatically set focus of header filter
