@@ -69,7 +69,7 @@ export default class RangeComponent {
 
 	setStartBound(start){
 		if(this._range.destroyedGuard("setStartBound")){
-			this._range.setEndBound(start ? start._cell : start);
+			this._range.setStartBound(start ? start._cell : start);
 			this._range.rangeManager.layoutElement();
 		}
 	}
