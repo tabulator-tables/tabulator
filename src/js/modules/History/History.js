@@ -168,5 +168,12 @@ export default class History extends Module{
 				}
 			}
 		});
+
+		//rows are restored next to the row that was above them, which may itself have been rebuilt
+		this.history.forEach(function(action){
+			if(action.data && action.data.index === oldRow){
+				action.data.index = newRow;
+			}
+		});
 	}
 }
