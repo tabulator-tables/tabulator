@@ -32,7 +32,8 @@ export default function(as, bs, aRow, bRow, column, dir, params){
 			}
 		}
 
-		return a.length > b.length;
+		// https://github.com/tabulator-tables/tabulator/issues/5067
+		return a.length - b.length;
 	}
 
 	//fix empty values in position
