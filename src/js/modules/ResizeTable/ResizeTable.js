@@ -144,7 +144,8 @@ export default class ResizeTable extends Module{
 		}
 		
 		if(this.containerObserver){
-			this.containerObserver.unobserve(this.table.element.parentNode);
+			// https://github.com/tabulator-tables/tabulator/issues/5069
+			this.containerObserver.disconnect();
 		}
 	}
 }
