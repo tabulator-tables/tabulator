@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>Tabulator fitDataStretch With Responsive Layout Test</title>
+	<link rel="stylesheet" href="../../dist/css/tabulator.min.css" />
+	<script src="../../dist/js/tabulator.js"></script>
+	<style>
+	body {
+		margin: 0;
+		font-family: Arial, sans-serif;
+	}
+	#wrapper {
+		width: 380px;
+	}
+	</style>
+</head>
+<body>
+	<!--
+		fitDataStretch with responsiveLayout: "hide" (issue #3059)
+
+		#last-table hides its last columns first: the last column still shown must take the rest of the table.
+		#middle-table hides a middle column first, before its cells are drawn: shown again on a wider table,
+		it must fit its data, not only its header.
+	-->
+	<div id="wrapper">
+		<div id="last-table"></div>
+		<div id="middle-table"></div>
+	</div>
+
+	<script>
+	document.addEventListener("DOMContentLoaded", function () {
+		const owners = ["Alexandra Petrovna", "Boris Kimberley", "Vera Sokolova"];
+		const tabledata = [];
+		for (let i = 1; i <= 12; i++) {
+			tabledata.push({ id: i, name: "Deal " + i, city: "Moscow", owner: owners[i % 3], stage: "Negotiation", due: "2026-12-" + (10 + i), amount: 1000 * i });
+		}
+
+		const columns = (responsive) => [
+			{ title: "Name", field: "name", responsive: 0 },
+			{ title: "City", field: "city", responsive: responsive.city },
+			{ title: "Owner", field: "owner", responsive: responsive.owner },
+			{ title: "Stage", field: "stage", responsive: responsive.stage },
+			{ title: "Due", field: "due", responsive: responsive.due },
+			{ title: "Amount", field: "amount", responsive: responsive.amount, hozAlign: "right" },
+		];
+
+		window.lastTable = new Tabulator("#last-table", {
+			data: tabledata,
+			layout: "fitDataStretch",
+			responsiveLayout: "hide",
+			columns: columns({ city: 1, owner: 1, stage: 1, due: 1, amount: 1 }),
+		});
+
+		window.middleTable = new Tabulator("#middle-table", {
+			data: tabledata,
+			layout: "fitDataStretch",
+			responsiveLayout: "hide",
+			columns: columns({ city: 2, owner: 3, stage: 2, due: 1, amount: 1 }),
+		});
+	});
+	</script>
+</body>
+</html>

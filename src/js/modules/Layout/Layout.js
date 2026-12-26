@@ -13,6 +13,7 @@ export default class Layout extends Module{
 		super(table, "layout");
 
 		this.mode = null;
+		this.stretchedColumn = false;
 
 		this.registerTableOption("layout", "fitData"); //layout type
 		this.registerTableOption("layoutColumnsOnNewData", false); //update column widths on setData
