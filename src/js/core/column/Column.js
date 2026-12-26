@@ -789,7 +789,7 @@ export default class Column extends CoreFeature{
 		});
 	}
 	
-	delete(){
+	delete(replacement){
 		return new Promise((resolve, reject) => {
 			if(this.isGroup){
 				this.columns.forEach(function(column){
@@ -822,7 +822,7 @@ export default class Column extends CoreFeature{
 			
 			this.table.columnManager.rerenderColumns(true);
 			
-			this.dispatch("column-deleted", this);
+			this.dispatch("column-deleted", this, replacement);
 			
 			resolve();
 		});
@@ -937,7 +937,7 @@ export default class Column extends CoreFeature{
 							this.field = false; //clear field name to prevent deletion of duplicate column from arrays
 						}
 					
-						return this.delete()
+						return this.delete(column)
 							.then(() => {
 								return column.getComponent();
 							});

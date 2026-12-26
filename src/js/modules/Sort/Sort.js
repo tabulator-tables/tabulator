@@ -34,6 +34,7 @@ export default class Sort extends Module{
 	
 	initialize(){
 		this.subscribe("column-layout", this.initializeColumn.bind(this));
+		this.subscribe("column-deleted", this._columnDeleted.bind(this));
 		this.subscribe("table-built", this.tableBuilt.bind(this));
 		this.registerDataHandler(this.sort.bind(this), 20);
 		
@@ -52,6 +53,35 @@ export default class Sort extends Module{
 		}
 	}
 	
+	_columnDeleted(column, replacement){
+		var sorters = this.sortList.filter(item => item.column === column);
+
+		if(!sorters.length){
+			return;
+		}
+
+		var sameField = replacement && !replacement.isGroup && replacement.definition.field === column.definition.field,
+		refresh = this.table.options.sortMode !== "remote" && (!sameField ||
+			replacement.definition.sorter !== column.definition.sorter ||
+			replacement.definition.sorterParams !== column.definition.sorterParams);
+
+		if(sameField){
+			sorters.forEach(item => {
+				item.column = replacement;
+
+				if(!refresh){
+					this.setColumnHeader(replacement, item.dir);
+				}
+			});
+		}else{
+			this.setSort(this.sortList.filter(item => item.column !== column));
+		}
+
+		if(refresh){
+			this.refreshData(true);
+		}
+	}
+
 	remoteSortParams(data, config, silent, params){
 		var sorters = this.getSort();
 		
