@@ -2,6 +2,23 @@
 import { test, expect } from "@playwright/test";
 import { join } from "path";
 
+// https://github.com/tabulator-tables/tabulator/issues/5069
+test("destroy cleans up a table that was removed from its container", async ({ page }) => {
+	await page.addScriptTag({ path: join(__dirname, "../../dist/js/tabulator.js") });
+
+	const remainingChildren = await page.evaluate(async () => {
+		const element = document.body.appendChild(document.createElement("div"));
+		const table = new window.Tabulator(element, { maxHeight: "10rem" });
+		await new Promise(resolve => table.on("tableBuilt", resolve));
+
+		element.remove();
+		table.destroy();
+		return element.childElementCount;
+	});
+
+	expect(remainingChildren).toBe(0);
+});
+
 test.describe("Issue 4142 - resize during edit: keep editor, then relayout", () => {
 	test.beforeEach(async ({ page }) => {
 		const htmlPath = join(__dirname, "resize-table.html");
