@@ -22,7 +22,7 @@ export default class RangeComponent {
 	}
 
 	getCells() {
-		return this._range.getCells(true, true);
+		return this._range.getCells(false, true);
 	}
 
 	getModifiedCells() {
