@@ -324,7 +324,7 @@ class Tabulator extends ModuleBinder{
 		
 		//clear DOM
 		while(element.firstChild) element.removeChild(element.firstChild);
-		element.classList.remove("tabulator");
+		element.classList.remove("tabulator", "tabulator-rtl", "tabulator-ltr");
 		element.removeAttribute("tabulator-layout");
 
 		this.externalEvents.dispatch("tableDestroyed");
