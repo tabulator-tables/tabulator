@@ -1,3 +1,8 @@
+//"İ".toLowerCase() is "i" plus a combining dot, so fold it to a plain "i" first
+function lower(value){
+	return String(value).replace(/\u0130/g, "i").toLowerCase();
+}
+
 export default {
 
 	//equal to
@@ -45,7 +50,7 @@ export default {
 			return rowVal === filterVal ? true : false;
 		}else{
 			if(typeof rowVal !== 'undefined' && rowVal !== null){
-				return String(rowVal).toLowerCase().indexOf(filterVal.toLowerCase()) > -1;
+				return lower(rowVal).indexOf(lower(filterVal)) > -1;
 			}
 			else{
 				return false;
@@ -55,8 +60,8 @@ export default {
 
 	//contains the keywords
 	"keywords":function(filterVal, rowVal, rowData, filterParams){
-		var keywords = filterVal.toLowerCase().split(typeof filterParams.separator === "undefined" ? " " : filterParams.separator),
-		value = String(rowVal === null || typeof rowVal === "undefined" ? "" : rowVal).toLowerCase(),
+		var keywords = lower(filterVal).split(typeof filterParams.separator === "undefined" ? " " : filterParams.separator),
+		value = lower(rowVal === null || typeof rowVal === "undefined" ? "" : rowVal),
 		matches = [];
 
 		keywords.forEach((keyword) =>{
@@ -74,7 +79,7 @@ export default {
 			return rowVal === filterVal ? true : false;
 		}else{
 			if(typeof rowVal !== 'undefined' && rowVal !== null){
-				return String(rowVal).toLowerCase().startsWith(filterVal.toLowerCase());
+				return lower(rowVal).startsWith(lower(filterVal));
 			}
 			else{
 				return false;
@@ -88,7 +93,7 @@ export default {
 			return rowVal === filterVal ? true : false;
 		}else{
 			if(typeof rowVal !== 'undefined' && rowVal !== null){
-				return String(rowVal).toLowerCase().endsWith(filterVal.toLowerCase());
+				return lower(rowVal).endsWith(lower(filterVal));
 			}
 			else{
 				return false;

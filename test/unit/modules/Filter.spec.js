@@ -158,4 +158,13 @@ describe("Filter module", () => {
         expect(names).toContain("Bob");
         expect(names).toContain("Mark");
     });
+
+    it.each(["like", "keywords", "starts", "ends"])("should match a dotted capital I with the %s filter", (type) => {
+        tabulator.rowManager.activeRows[0].getData().name = "İzmir";
+
+        filterMod.setFilter("name", type, "izmir");
+        const filtered = filterMod.filter(tabulator.rowManager.activeRows);
+
+        expect(filtered.map((row) => row.data.name)).toEqual(["İzmir"]);
+    });
 });
