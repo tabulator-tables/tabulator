@@ -171,6 +171,11 @@ export default class ResponsiveLayout extends Module{
 		var index;
 
 		column.show(false, true);
+
+		if(this.table.modules.layout.getMode() !== "fitColumns" && !column.widthFixed){
+			column.reinitializeWidth();
+		}
+
 		//set column width to prevent calculation loops on uninitialized columns
 		column.setWidth(column.getWidth());
 
