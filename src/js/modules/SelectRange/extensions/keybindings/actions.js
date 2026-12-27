@@ -1,4 +1,7 @@
 export default {
+	rangeSelectAll: function(e){
+		this.dispatch("keybinding-range-select-all", e);
+	},
 	rangeJumpLeft: function(e){
 		this.dispatch("keybinding-nav-range", e, "left", true, false);
 	},
