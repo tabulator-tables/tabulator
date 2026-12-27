@@ -157,6 +157,7 @@ export default class SelectRange extends Module {
 		this.subscribe("keybinding-nav-up", this.keyNavigate.bind(this, "up"));
 		this.subscribe("keybinding-nav-down", this.keyNavigate.bind(this, "down"));
 		this.subscribe("keybinding-nav-range", this.keyNavigateRange.bind(this));
+		this.subscribe("keybinding-range-select-all", this._keySelectAll.bind(this));
 	}
 	
 	
@@ -746,27 +747,59 @@ export default class SelectRange extends Module {
 	///////////////////////////////////
 	///////      Selection      ///////
 	///////////////////////////////////
+	_keySelectAll(e){
+		if(e.defaultPrevented || e.isComposing || e.altKey || this.blockKeydown){
+			return;
+		}
+
+		if(e.target !== this.table.rowManager.element && e.target !== this.table.columnManager.element && e.target !== this.table.element){
+			return;
+		}
+
+		if(this.chain("edit-check-editing")){
+			return;
+		}
+
+		if(e.repeat && this.selecting === "all" && this.ranges.length === 1 && this.ranges[0].initialized){
+			e.preventDefault();
+			return;
+		}
+
+		if(this._selectAll()){
+			e.preventDefault();
+		}
+	}
+
+	_selectAll(){
+		var columns = this.getTableColumns(),
+		firstColumn = columns[0] === this.rowHeader ? 1 : 0,
+		firstCell, lastCell, range;
+
+		if(columns.length <= firstColumn){
+			return false;
+		}
+
+		firstCell = this.getCell(0, firstColumn);
+		lastCell = this.getCell(-1, -1);
+
+		if(!firstCell || !lastCell){
+			return false;
+		}
+
+		range = this.resetRanges();
+		this.selecting = "all";
+		range.setBounds(firstCell, lastCell);
+		return true;
+	}
+
 	newSelection(event, element) {
-		var range;
-		
 		if (element.type === "column") {
 			if(!this.columnSelection){
 				return;
 			}
 			
 			if (element === this.rowHeader) {
-				range = this.resetRanges();
-				this.selecting = "all";
-				
-				var topLeftCell, bottomRightCell = this.getCell(-1, -1);
-				
-				if(this.rowHeader){
-					topLeftCell = this.getCell(0, 1);
-				}else{
-					topLeftCell = this.getCell(0, 0);
-				}
-				
-				range.setBounds(topLeftCell, bottomRightCell);		
+				this._selectAll();
 				return;
 			} else {
 				this.selecting = "column";
