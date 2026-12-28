@@ -374,7 +374,7 @@ export default class DataTree extends Module{
 		return output;
 	}
 
-	generateChildren(row){
+	generateChildren(row, existing, insertedAt){
 		var children = [];
 
 		var childArray = row.getData()[this.field];
@@ -383,7 +383,14 @@ export default class DataTree extends Module{
 			childArray = [childArray];
 		}
 
-		childArray.forEach((childData) => {
+		childArray.forEach((childData, index) => {
+			var matches = existing && index !== insertedAt && existing.get(childData);
+
+			if(matches && matches.length){
+				children.push(matches.shift());
+				return;
+			}
+
 			var childRow = new Row(childData || {}, this.table.rowManager);
 
 			childRow.create();
@@ -490,11 +497,35 @@ export default class DataTree extends Module{
 		}
 	}
 
+	// Preserve selected rows, but rebuild in source order because sorting can reorder the cache.
+	// https://github.com/tabulator-tables/tabulator/issues/2845
+	_refreshTreeChildren(row, children, change){
+		this.initializeRow(row);
+
+		if(Array.isArray(children) && row.modules.dataTree.children){
+			var existing = new Map();
+
+			children.forEach(child => {
+				if(child !== change.removed){
+					if(!existing.has(child.data)){
+						existing.set(child.data, []);
+					}
+					existing.get(child.data).push(child);
+				}
+			});
+
+			row.modules.dataTree.children = this.generateChildren(row, existing, change.insertedAt);
+		}
+
+		this.layoutRow(row);
+	}
+
 	rowDelete(row){
 		var parent = row.modules.dataTree.parent,
-		childIndex;
+		childIndex, children;
 
 		if(parent){
+			children = parent.modules.dataTree.children;
 			childIndex = this.findChildIndex(row, parent);
 
 			if(childIndex !== false){
@@ -505,15 +536,15 @@ export default class DataTree extends Module{
 				delete parent.data[this.field];
 			}
 
-			this.initializeRow(parent);
-			this.layoutRow(parent);
+			this._refreshTreeChildren(parent, children, {removed:row});
 		}
 
 		this.refreshData(true);
 	}
 
 	addTreeChildRow(row, data, top, index){
-		var childIndex = false;
+		var childIndex = false,
+		children = row.modules.dataTree.children;
 
 		if(typeof data === "string"){
 			data = JSON.parse(data);
@@ -529,20 +560,22 @@ export default class DataTree extends Module{
 			childIndex = this.findChildIndex(index, row);
 
 			if(childIndex !== false){
-				row.data[this.field].splice((top ? childIndex : childIndex + 1), 0, data);
+				childIndex = top ? childIndex : childIndex + 1;
+				row.data[this.field].splice(childIndex, 0, data);
 			}
 		}
 
 		if(childIndex === false){
 			if(top){
+				childIndex = 0;
 				row.data[this.field].unshift(data);
 			}else{
+				childIndex = row.data[this.field].length;
 				row.data[this.field].push(data);
 			}
 		}
 
-		this.initializeRow(row);
-		this.layoutRow(row);
+		this._refreshTreeChildren(row, children, {insertedAt:childIndex});
 
 		this.refreshData(true);
 	}
