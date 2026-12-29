@@ -277,7 +277,7 @@ export default class Row extends CoreFeature{
 				let columns = this.table.columnManager.getColumnsByFieldRoot(attrname);
 				
 				columns.forEach((column) => {
-					let cell = this.getCell(column.getField());
+					let cell = this.getCell(column);
 					
 					if(cell){
 						let value = column.getFieldValue(newRowData);

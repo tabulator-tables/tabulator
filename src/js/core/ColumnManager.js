@@ -423,16 +423,17 @@ export default class ColumnManager extends CoreFeature {
 	}
 	
 	getColumnsByFieldRoot(root){
-		var matches = [];
-		
-		Object.keys(this.columnsByField).forEach((field) => {
-			var fieldRoot = this.table.options.nestedFieldSeparator ? field.split(this.table.options.nestedFieldSeparator)[0] : field;
-			if(fieldRoot === root){
-				matches.push(this.columnsByField[field]);
+		//columnsByField only holds one column per field, several columns can share a field
+		//https://github.com/tabulator-tables/tabulator/issues/4767
+		return this.columnsByIndex.filter((column) => {
+			var field = column.getField();
+			
+			if(field && this.table.options.nestedFieldSeparator){
+				field = field.split(this.table.options.nestedFieldSeparator)[0];
 			}
+			
+			return field === root;
 		});
-		
-		return matches;
 	}
 	
 	getColumnByIndex(index){
