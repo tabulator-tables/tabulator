@@ -298,43 +298,42 @@ export default class Sort extends Module{
 		this.setSort([]);
 	}
 	
-	//find appropriate sorter for column
-	findSorter(column){
-		var row = this.table.rowManager.activeRows[0],
-		sorter = "string",
-		field, value;
+	//find appropriate sorter for column, based on the first row that has a value
+	findSorter(column, rows = this.table.rowManager.activeRows){
+		var sorter = "string",
+		value;
 		
-		if(row){
-			row = row.getData();
-			field = column.getField();
+		if(column.getField()){
+			rows.some((row) => {
+				value = column.getFieldValue(row.getData());
+				return !this._isEmptyValue(value);
+			});
+		}
+		
+		//no values to base a guess on yet
+		if(this._isEmptyValue(value)){
+			return false;
+		}
+		
+		switch(typeof value){
+			case "boolean":
+				sorter = "boolean";
+				break;
 			
-			if(field){
-				
-				value = column.getFieldValue(row);
-				
-				switch(typeof value){
-					case "undefined":
-						sorter = "string";
-						break;
-					
-					case "boolean":
-						sorter = "boolean";
-						break;
-					
-					default:
-						if(!isNaN(Number(value)) && value !== ""){
-							sorter = "number";
-						}else{
-							if(value.match(/((^[0-9]+[a-z]+)|(^[a-z]+[0-9]+))+$/i)){
-								sorter = "alphanum";
-							}
-						}
-						break;
+			default:
+				if(!isNaN(Number(value))){
+					sorter = "number";
+				}else if(typeof value === "string" && value.match(/((^[0-9]+[a-z]+)|(^[a-z]+[0-9]+))+$/i)){
+					sorter = "alphanum";
 				}
-			}
+				break;
 		}
 		
 		return Sort.sorters[sorter];
+	}
+	
+	_isEmptyValue(value){
+		return value === "" || value === null || typeof value === "undefined";
 	}
 	
 	//work through sort list sorting data
@@ -365,12 +364,15 @@ export default class Sort extends Module{
 						
 						//if no sorter has been defined, take a guess
 						if(!sortObj.sorter){
-							sortObj.sorter = self.findSorter(item.column);
+							sortObj.sorter = self.findSorter(item.column, data);
 						}
 						
 						item.params = typeof sortObj.params === "function" ? sortObj.params(item.column.getComponent(), item.dir) : sortObj.params;
 						
-						sortListActual.push(item);
+						//without a sorter every value is empty, so there is nothing to compare
+						if(sortObj.sorter){
+							sortListActual.push(item);
+						}
 					}
 					
 					if(!sortOnly) {
