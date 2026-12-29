@@ -15,6 +15,7 @@ export default class Popup extends CoreFeature{
 		this.blurable = false;
 		this.blurCallback = null;
 		this.blurEventsBound = false;
+		this.scrollPosition = null;
 		this.renderedCallback = null;
 
 		/**
@@ -37,6 +38,7 @@ export default class Popup extends CoreFeature{
 		
 		this.blurEvent = this.hide.bind(this, false);
 		this.escEvent = this._escapeCheck.bind(this);
+		this.scrollEvent = this._scrollCheck.bind(this);
 		
 		this.destroyBinding = this.tableDestroyed.bind(this);
 		this.destroyed = false;
@@ -297,7 +299,8 @@ export default class Popup extends CoreFeature{
 		if(this.visible){
 			setTimeout(() => {
 				if(this.visible){
-					this.table.rowManager.element.addEventListener("scroll", this.blurEvent);
+					this.scrollPosition = this._tableScrollPosition();
+					this.table.rowManager.element.addEventListener("scroll", this.scrollEvent);
 					this.subscribe("cell-editing", this.blurEvent);
 					document.body.addEventListener("click", this.blurEvent);
 					document.body.addEventListener("contextmenu", this.blurEvent);
@@ -322,6 +325,24 @@ export default class Popup extends CoreFeature{
 		}
 	}
 	
+	_tableScrollPosition(){
+		const {scrollLeft, scrollTop} = this.table.rowManager.element;
+
+		return {left:scrollLeft, top:scrollTop};
+	}
+
+	/** @param {Event} e */
+	_scrollCheck(e){
+		const {left, top} = this._tableScrollPosition();
+
+		//the browser also fires a scroll event when the rows are re-rendered and the scroll position is restored
+		if(e.isTrusted && left === this.scrollPosition.left && top === this.scrollPosition.top){
+			return;
+		}
+
+		this.hide();
+	}
+	
 	blockHide(){
 		this.hideable = false;
 	}
@@ -338,7 +359,7 @@ export default class Popup extends CoreFeature{
 				document.body.removeEventListener("contextmenu", this.blurEvent);
 				document.body.removeEventListener("mousedown", this.blurEvent);
 				window.removeEventListener("resize", this.blurEvent);
-				this.table.rowManager.element.removeEventListener("scroll", this.blurEvent);
+				this.table.rowManager.element.removeEventListener("scroll", this.scrollEvent);
 				this.unsubscribe("cell-editing", this.blurEvent);
 
 				this.blurEventsBound = false;
