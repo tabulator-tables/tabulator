@@ -257,3 +257,73 @@ describe("Sort module - BigInt values with auto-detected sorter", () => {
         expect(sorted.map((row) => row.data.id)).toEqual([2, 3, 1]);
     });
 });
+
+describe("Sort module - auto-detected sorter with missing values", () => {
+    const initialSort = [{ column: "value", dir: "asc" }];
+
+    /** @type {TabulatorFull} */
+    let tabulator;
+
+    const buildTable = (options) => {
+        const el = document.createElement("div");
+        el.id = "tabulator";
+        document.body.appendChild(el);
+        tabulator = new TabulatorFull("#tabulator", { columns: [{ title: "Value", field: "value" }], ...options });
+        return new Promise((resolve) => {
+            tabulator.on("tableBuilt", () => resolve());
+        });
+    };
+
+    const toRows = (values) => values.map((value) => ({ value }));
+    const sortedValues = () => tabulator.getData("active").map((row) => row.value);
+
+    afterEach(() => {
+        tabulator.destroy();
+        document.getElementById("tabulator")?.remove();
+    });
+
+    it("sorts numbers numerically when they are loaded after an initial sort on an empty table", async () => {
+        await buildTable({ initialSort });
+        await tabulator.setData(toRows([10, 9, 100]));
+        expect(sortedValues()).toEqual([9, 10, 100]);
+    });
+
+    it("sorts numbers numerically when they are loaded by ajax with an initial sort", async () => {
+        const built = buildTable({
+            initialSort,
+            ajaxURL: "/data",
+            ajaxRequestFunc: () => Promise.resolve(toRows([10, 9, 100])),
+        });
+        const processed = new Promise((resolve) => {
+            tabulator.on("dataProcessed", resolve);
+        });
+        await Promise.all([built, processed]);
+        expect(sortedValues()).toEqual([9, 10, 100]);
+    });
+
+    it.each([[null], [undefined], [""]])("uses the first row with a value when the column starts with %p", async (empty) => {
+        await buildTable({ data: toRows([empty, "pear", "apple"]) });
+        tabulator.setSort("value", "asc");
+        expect(sortedValues()).toEqual([empty, "apple", "pear"]);
+
+        tabulator.destroy();
+        document.getElementById("tabulator").remove();
+
+        await buildTable({ data: toRows([empty, 10, 9, 100]) });
+        tabulator.setSort("value", "asc");
+        expect(sortedValues()).toEqual([empty, 9, 10, 100]);
+    });
+
+    it("sorts array values as strings", async () => {
+        await buildTable({ data: toRows([["b"], ["a"]]) });
+        tabulator.setSort("value", "asc");
+        expect(sortedValues()).toEqual([["a"], ["b"]]);
+    });
+
+    it("leaves the rows alone when the column has no values", async () => {
+        await buildTable({ data: [{ id: 1, value: null }, { id: 2 }, { id: 3, value: "" }] });
+        tabulator.setSort("value", "desc");
+        expect(tabulator.getData("active").map((row) => row.id)).toEqual([1, 2, 3]);
+        expect(tabulator.getSorters()[0].dir).toBe("desc");
+    });
+});
