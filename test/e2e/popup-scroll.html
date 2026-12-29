@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Header popup in a scrolled table</title>
+    <link rel="stylesheet" href="../../dist/css/tabulator.min.css" />
+    <script src="../../dist/js/tabulator.js"></script>
+</head>
+<body>
+    <div id="table" style="width: 400px"></div>
+    <script>
+        const filterPopup = function(e, column){
+            const input = document.createElement("input");
+            input.id = "popup-filter";
+            input.addEventListener("keyup", () => column.setHeaderFilterValue(input.value));
+            return input;
+        };
+
+        window.table = new Tabulator("#table", {
+            height: 200,
+            data: Array.from({ length: 20 }, (_, i) => ({ id: i, name: "Name " + i, city: "City " + i, team: "Team " + i })),
+            columns: [
+                { title: "Name", field: "name", width: 300 },
+                { title: "City", field: "city", width: 300, headerPopup: filterPopup, headerFilter: () => document.createElement("div") },
+                { title: "Team", field: "team", width: 300 },
+            ],
+        });
+    </script>
+</body>
+</html>
