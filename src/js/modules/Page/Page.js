@@ -141,12 +141,17 @@ export default class Page extends Module{
 			testElCell = document.createElement("div");
 			testElCell.classList.add("tabulator-cell");
 			testElCell.innerHTML = "Page Row Test";
+
+			// https://github.com/tabulator-tables/tabulator/issues/4835
+			if(this.table.options.rowHeight){
+				testElCell.style.height = this.table.options.rowHeight + "px";
+			}
 			
 			testElRow.appendChild(testElCell);
 			
 			this.table.rowManager.getTableElement().appendChild(testElRow);
 			
-			this.size = Math.floor(this.table.rowManager.getElement().clientHeight / testElRow.offsetHeight);
+			this.size = Math.max(1, Math.floor(this.table.rowManager.getElement().clientHeight / testElRow.offsetHeight));
 			
 			this.table.rowManager.getTableElement().removeChild(testElRow);
 		}
