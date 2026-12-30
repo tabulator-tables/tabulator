@@ -11,6 +11,7 @@ export default class ReactiveData extends Module{
 		this.blocked = false; //block reactivity while performing update
 		this.origFuncs = {}; // hold original data array functions to allow replacement after data is done with
 		this.currentVersion = 0;
+		this.rowWatchers = new WeakMap();
 		
 		this.registerTableOption("reactiveData", false); //enable data reactivity
 	}
@@ -22,6 +23,9 @@ export default class ReactiveData extends Module{
 			this.subscribe("row-data-save-before", this.block.bind(this, "rowsave"));
 			this.subscribe("row-data-save-after", this.unblock.bind(this, "rowsave"));
 			this.subscribe("row-data-init-after", this.watchRow.bind(this));
+			// https://github.com/tabulator-tables/tabulator/issues/4838
+			// https://github.com/tabulator-tables/tabulator/issues/4855
+			this.subscribe("row-deleting", this.unwatchRow.bind(this));
 			this.subscribe("data-processing", this.watchData.bind(this));
 			this.subscribe("table-destroy", this.unwatchData.bind(this));
 		}
@@ -233,7 +237,7 @@ export default class ReactiveData extends Module{
 	watchRow(row){
 		var data = row.getData();
 		
-		for(var key in data){
+		for(var key of Object.keys(data)){
 			this.watchKey(row, data, key);
 		}
 		
@@ -364,7 +368,7 @@ export default class ReactiveData extends Module{
 		value = data[key],
 		version = this.currentVersion;
 		
-		Object.defineProperty(data, key, {
+		var watcher = {
 			set: (newValue) => {
 				value = newValue;
 				if(!self.blocked && version === self.currentVersion){
@@ -389,16 +393,27 @@ export default class ReactiveData extends Module{
 				
 				return value;
 			}
-		});
+		};
+
+		this.rowWatchers.set(watcher.set, {row, props});
+		Object.defineProperty(data, key, watcher);
 	}
 	
 	unwatchRow(row){
 		var data = row.getData();
 		
 		for(var key in data){
-			Object.defineProperty(data, key, {
-				value:data[key],
-			});
+			var current = Object.getOwnPropertyDescriptor(data, key),
+			watcher = current && current.configurable && this.rowWatchers.get(current.set);
+
+			if(watcher && watcher.row === row){
+				if("value" in watcher.props){
+					watcher.props.value = data[key];
+				}
+
+				Object.defineProperty(data, key, watcher.props);
+				this.rowWatchers.delete(current.set);
+			}
 		}
 	}
 	
