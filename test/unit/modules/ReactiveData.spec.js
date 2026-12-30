@@ -530,15 +530,12 @@ describe("ReactiveData module", () => {
             })
         };
         
-        // Spy on Object.defineProperty
-        jest.spyOn(Object, 'defineProperty');
-        
-        // Unwatch row
+        const data = mockRow.getData();
+        const original = Object.getOwnPropertyDescriptors(data);
+        reactiveData.watchRow(mockRow);
         reactiveData.unwatchRow(mockRow);
-        
-        // Verify Object.defineProperty was called for each property
-        expect(Object.defineProperty).toHaveBeenCalledWith(mockRow.getData(), "id", expect.any(Object));
-        expect(Object.defineProperty).toHaveBeenCalledWith(mockRow.getData(), "name", expect.any(Object));
+
+        expect(Object.getOwnPropertyDescriptors(data)).toEqual(original);
     });
     
     it("should update currentVersion when watching new data", () => {
