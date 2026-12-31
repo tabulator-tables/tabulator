@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>List autocomplete test</title>
+	<link rel="stylesheet" href="../../dist/css/tabulator.css" />
+	<script src="../../dist/js/tabulator.js"></script>
+</head>
+<body>
+	<button id="outside">Outside</button>
+	<div id="table"></div>
+	<script>
+		const params = new URLSearchParams(location.search);
+		window.lookups = [];
+		const options = [
+			{label: "Alpha", value: "a"},
+			{label: "Alpine", value: "b"},
+		];
+		const editorParams = {
+			autocomplete: true,
+			freetext: params.has("freetext"),
+			allowEmpty: params.has("allowEmpty"),
+			filterDelay: params.has("slow") ? 10000 : 20,
+		};
+		if(params.has("local")){
+			editorParams.values = options;
+		}else{
+			editorParams.filterRemote = true;
+			// Simulate asynchronous lookup entirely in memory. The tests control reply order.
+			editorParams.valuesLookup = (cell, term) => new Promise(resolve => {
+				window.lookups.push({term, resolve});
+			});
+		}
+		window.table = new Tabulator("#table", {
+			data: [{id: 1, code: "a"}],
+			columns: [{title: "Code", field: "code", editor: "list", editorParams}],
+		});
+	</script>
+</body>
+</html>
