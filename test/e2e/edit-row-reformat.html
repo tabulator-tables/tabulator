@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>Tabulator Row Reformat Edit Test</title>
+	<link rel="stylesheet" href="../../dist/css/tabulator.min.css" />
+	<script src="../../dist/js/tabulator.js"></script>
+	<style>
+	body {padding: 20px; font-family: Arial, sans-serif;}
+	#test-table {width: 600px; height: 300px;}
+	</style>
+</head>
+<body>
+	<div id="test-table"></div>
+	<script>
+	// Reformat the row synchronously from the column callback, as reported in
+	// https://github.com/tabulator-tables/tabulator/issues/4764
+	window.reformatOnEdit = true;
+	window.edits = [];
+	function onEdit(cell){
+		window.edits.push({id: cell.getRow().getIndex(), field: cell.getField(), value: cell.getValue()});
+		if(window.reformatOnEdit){
+			cell.getRow().reformat();
+		}
+	}
+
+	window.testTable = new Tabulator("#test-table", {
+		data: [
+			{id: 1, a: "Alpha", locked: "Read only", b: "Beta", c: "Gamma"},
+			{id: 2, a: "One", locked: "Read only", b: "Two", c: "Three"},
+		],
+		columns: [
+			{title: "A", field: "a", editor: "input", validator: "required", cellEdited: onEdit},
+			{title: "Locked", field: "locked"},
+			{title: "B", field: "b", editor: "input", cellEdited: onEdit},
+			{title: "C", field: "c", editor: "input", cellEdited: onEdit},
+		],
+	});
+	</script>
+</body>
+</html>
