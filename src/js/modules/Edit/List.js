@@ -23,6 +23,7 @@ export default class Edit{
 		this.filterTimeout = null;
 		this.filtered = false;
 		this.typing = false;
+		this.inputChanged = false;
 		
 		this.values = []; 
 		this.popup = null;  
@@ -240,6 +241,12 @@ export default class Edit{
 		
 		if(this.params.autocomplete){
 			input.addEventListener("keyup", this._inputKeyUp.bind(this));
+		}
+
+		if(this.params.filterRemote){
+			input.addEventListener("input", () => {
+				this.inputChanged = true;
+			});
 		}
 	}
 	
@@ -653,7 +660,8 @@ export default class Edit{
 			this._parseListItem(value, data, 0);
 		});
 		
-		if(!this.currentItems.length && this.params.freetext){
+		// https://github.com/tabulator-tables/tabulator/issues/4588
+		if(!this.currentItems.length && this.params.freetext && !this.inputChanged){
 			this.input.value = this.initialValues;
 			this.typing = true;
 			this.lastAction = "typing";
@@ -698,7 +706,8 @@ export default class Edit{
 				}else if(this.initialValues && this.initialValues.indexOf(option.value) > -1){
 					this._chooseItem(item, true);
 				}
-			}else if(this.initialValues && this.initialValues.indexOf(option.value) > -1){
+			}else if(this.initialValues && this.initialValues.indexOf(option.value) > -1 && !this.inputChanged){
+				// https://github.com/tabulator-tables/tabulator/issues/4588
 				this._chooseItem(item, true);
 			}
 		}
@@ -979,6 +988,7 @@ export default class Edit{
 	//////////////////////////////////////
 	
 	_cancel(e){
+		this.inputChanged = false;
 		this.popup.hide(true);
 		this.actions.cancel(e);
 	}
@@ -1000,6 +1010,7 @@ export default class Edit{
 		var index;
 		
 		this.typing = false;
+		this.inputChanged = false;
 		
 		if(this.params.multiselect){
 			index = this.currentItems.indexOf(item);
@@ -1052,6 +1063,7 @@ export default class Edit{
 				if(this.params.freetext || (this.params.allowEmpty && this.input.value === "")){
 					output = this.input.value;
 				}else{
+					this.inputChanged = false;
 					this.actions.cancel(e);
 					return;
 				}
@@ -1080,6 +1092,7 @@ export default class Edit{
 		this.actions.success(output, e);
 		
 		if(this.isFilter){
+			this.inputChanged = false;
 			this.initialValues = output && !Array.isArray(output) ? [output] : output;
 			this.currentItems = [];
 		}
