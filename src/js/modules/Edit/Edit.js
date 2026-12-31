@@ -601,7 +601,22 @@ export default class Edit extends Module{
 	
 	editCell(cell, forceEdit, editorParams){
 		this.focusCellNoEvent(cell);
-		this.edit(cell, false, forceEdit, editorParams);
+
+		// Focusing the next cell can commit the previous edit and reformat its row,
+		// replacing the cell we were about to edit (#4764).
+		// https://github.com/tabulator-tables/tabulator/issues/4764
+		if(!cell.getElement()){
+			let column = cell.column;
+			cell = cell.row.cells.find(replacement => replacement.column === column);
+
+			if(cell){
+				this.focusCellNoEvent(cell);
+			}
+		}
+
+		if(cell && cell.getElement()){
+			this.edit(cell, false, forceEdit, editorParams);
+		}
 	}
 	
 	focusScrollAdjust(cell){
