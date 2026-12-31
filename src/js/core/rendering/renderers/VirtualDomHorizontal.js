@@ -155,8 +155,7 @@ export default class VirtualDomHorizontal extends Renderer{
 			}
 		});
 		
-		this.tableElement.style.paddingLeft = this.vDomPadLeft + "px";
-		this.tableElement.style.paddingRight = this.vDomPadRight + "px";
+		this.syncPadding();
 		
 		this.initialized = true;
 		
@@ -172,6 +171,9 @@ export default class VirtualDomHorizontal extends Renderer{
 	renderRowCells(row){
 		if(this.initialized){
 			this.initializeRow(row);
+			if(row.type === "calc" && (row === row.parent.topRow || row === row.parent.botRow)){
+				this.setPadding(row.element);
+			}
 		}else{
 			const rowFrag = document.createDocumentFragment();
 			row.cells.forEach((cell) => {
@@ -284,7 +286,7 @@ export default class VirtualDomHorizontal extends Renderer{
 		var visibleRows = this.getVisibleRows(),
 		otherRows = this.table.rowManager.getRows().filter(row => !visibleRows.includes(row));
 		
-		visibleRows.forEach((row) => {
+		this.forEachVisibleRow((row) => {
 			this.reinitializeRow(row, true);
 		});
 		
@@ -293,6 +295,33 @@ export default class VirtualDomHorizontal extends Renderer{
 		});
 	}
 	
+	// Table calculations live outside the padded body and can be replaced on recalculation.
+	// https://github.com/tabulator-tables/tabulator/issues/4844
+	forEachTableCalc(callback){
+		const calcs = this.table.modules.columnCalcs;
+		if(calcs?.topInitialized && calcs.topRow){
+			callback(calcs.topRow);
+		}
+		if(calcs?.botInitialized && calcs.botRow){
+			callback(calcs.botRow);
+		}
+	}
+
+	forEachVisibleRow(callback){
+		this.getVisibleRows().forEach(callback);
+		this.forEachTableCalc(callback);
+	}
+
+	setPadding(element){
+		element.style.paddingLeft = this.vDomPadLeft + "px";
+		element.style.paddingRight = this.vDomPadRight + "px";
+	}
+
+	syncPadding(){
+		this.setPadding(this.tableElement);
+		this.forEachTableCalc(row => this.setPadding(row.element));
+	}
+
 	getVisibleRows(){
 		if (!this.visibleRows){
 			this.visibleRows = this.table.rowManager.getVisibleRows();
@@ -308,6 +337,8 @@ export default class VirtualDomHorizontal extends Renderer{
 		if(Math.abs(diff) > (this.windowBuffer / 2)){
 			this.rerenderColumns();
 		}else{
+			const {leftCol, rightCol} = this;
+
 			if(diff > 0){
 				//scroll right
 				this.addColRight();
@@ -316,6 +347,10 @@ export default class VirtualDomHorizontal extends Renderer{
 				//scroll left
 				this.addColLeft();
 				this.removeColRight();
+			}
+
+			if(leftCol !== this.leftCol || rightCol !== this.rightCol){
+				this.syncPadding();
 			}
 		}
 	}
@@ -330,8 +365,7 @@ export default class VirtualDomHorizontal extends Renderer{
 	}
 	
 	addColRight(){
-		var changes = false,
-		working = true;
+		var working = true;
 		
 		while(working){
 			
@@ -339,9 +373,7 @@ export default class VirtualDomHorizontal extends Renderer{
 			
 			if(column){
 				if(column.modules.vdomHoz.leftPos <= this.vDomScrollPosRight){
-					changes = true;
-					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							var cell = row.getCell(column);
 							row.getElement().insertBefore(cell.getElement(), row.getCell(this.columns[this.rightCol]).getElement().nextSibling);
@@ -353,7 +385,7 @@ export default class VirtualDomHorizontal extends Renderer{
 					
 					this.rightCol++; // Don't move this below the >= check below
 					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							row.modules.vdomHoz.rightCol = this.rightCol;
 						}
@@ -371,24 +403,17 @@ export default class VirtualDomHorizontal extends Renderer{
 				working = false;
 			}
 		}
-		
-		if(changes){
-			this.tableElement.style.paddingRight = this.vDomPadRight + "px";
-		}
 	}
 	
 	addColLeft(){
-		var changes = false,
-		working = true;
+		var working = true;
 		
 		while(working){
 			let column = this.columns[this.leftCol - 1];
 			
 			if(column){
 				if(column.modules.vdomHoz.rightPos >= this.vDomScrollPosLeft){
-					changes = true;
-					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							var cell = row.getCell(column);
 							row.getElement().insertBefore(cell.getElement(), row.getCell(this.columns[this.leftCol]).getElement());
@@ -398,7 +423,7 @@ export default class VirtualDomHorizontal extends Renderer{
 					
 					this.leftCol--; // don't move this below the <= check below
 					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							row.modules.vdomHoz.leftCol = this.leftCol;
 						}
@@ -424,24 +449,17 @@ export default class VirtualDomHorizontal extends Renderer{
 				working = false;
 			}
 		}
-		
-		if(changes){
-			this.tableElement.style.paddingLeft = this.vDomPadLeft + "px";
-		}
 	}
 	
 	removeColRight(){
-		var changes = false,
-		working = true;
+		var working = true;
 		
 		while(working){
 			let column = this.columns[this.rightCol];
 			
 			if(column){
 				if(column.modules.vdomHoz.leftPos > this.vDomScrollPosRight){
-					changes = true;
-					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							var cell = row.getCell(column);
 							
@@ -456,7 +474,7 @@ export default class VirtualDomHorizontal extends Renderer{
 					this.vDomPadRight += column.getWidth();
 					this.rightCol --;
 					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							row.modules.vdomHoz.rightCol = this.rightCol;
 						}
@@ -468,24 +486,17 @@ export default class VirtualDomHorizontal extends Renderer{
 				working = false;
 			}
 		}
-		
-		if(changes){
-			this.tableElement.style.paddingRight = this.vDomPadRight + "px";
-		}
 	}
 	
 	removeColLeft(){
-		var changes = false,
-		working = true;
+		var working = true;
 		
 		while(working){
 			let column = this.columns[this.leftCol];
 			
 			if(column){
 				if(column.modules.vdomHoz.rightPos < this.vDomScrollPosLeft){
-					changes = true;
-					
-					this.getVisibleRows().forEach((row) => {					
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							var cell = row.getCell(column);
 							
@@ -500,7 +511,7 @@ export default class VirtualDomHorizontal extends Renderer{
 					this.vDomPadLeft += column.getWidth();
 					this.leftCol ++;
 					
-					this.getVisibleRows().forEach((row) => {
+					this.forEachVisibleRow((row) => {
 						if(row.type !== "group"){
 							row.modules.vdomHoz.leftCol = this.leftCol;
 						}
@@ -511,10 +522,6 @@ export default class VirtualDomHorizontal extends Renderer{
 			}else{
 				working = false;
 			}
-		}
-		
-		if(changes){
-			this.tableElement.style.paddingLeft = this.vDomPadLeft + "px";
 		}
 	}
 	
