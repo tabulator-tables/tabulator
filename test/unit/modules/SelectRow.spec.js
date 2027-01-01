@@ -29,7 +29,7 @@ describe("SelectRow module", () => {
         // Create mock externalEvents
         const mockExternalEvents = {
             dispatch: jest.fn(),
-            subscribed: jest.fn(),
+            subscribed: jest.fn().mockReturnValue(true),
             subscriptionChange: jest.fn()
         };
         
@@ -295,6 +295,119 @@ describe("SelectRow module", () => {
         expect(mockRows[2].getElement().classList.contains("tabulator-selected")).toBe(true);
     });
     
+    it("applies pending selection when a virtual row first gets an element", () => {
+        const row = mockRows[0];
+        const element = row.element;
+        row.element = false;
+        delete row.modules.select;
+        mockTable.externalEvents.subscribed.mockReturnValue(false);
+
+        selectRowMod.selectRows([row]);
+        expect(selectRowMod.isRowSelected(row)).toBe(true);
+        expect(row.getElement).not.toHaveBeenCalled();
+        expect(row.getComponent).not.toHaveBeenCalled();
+        expect(row.getData).not.toHaveBeenCalled();
+
+        row.element = element;
+        selectRowMod.initializeRow(row);
+        expect(element.classList.contains("tabulator-selected")).toBe(true);
+        expect(row.modules.select.selected).toBe(true);
+
+        selectRowMod.toggleRow(row);
+        expect(element.classList.contains("tabulator-selected")).toBe(false);
+        expect(selectRowMod.isRowSelected(row)).toBe(false);
+    });
+
+    it("updates a checkbox created before its row element", () => {
+        const row = mockRows[1];
+        const element = row.element;
+        const checkbox = document.createElement("input");
+        row.element = false;
+        row.modules.select = {checkboxEl: checkbox};
+        selectRowMod.selectRows(row);
+        expect(checkbox.checked).toBe(true);
+        expect(row.getElement).not.toHaveBeenCalled();
+        row.element = element;
+        selectRowMod.initializeRow(row);
+        selectRowMod.deselectRows(row);
+        expect(checkbox.checked).toBe(false);
+    });
+
+    it("builds selection events when external debugging requests them", () => {
+        const row = mockRows[1];
+        mockTable.externalEvents.subscribed.mockReturnValue(false);
+        mockTable.options.debugEventsExternal = ["rowSelectionChanged"];
+        selectRowMod.selectRows(row);
+        expect(mockTable.externalEvents.dispatch.mock.calls.map(args => args[0])).toEqual(["rowSelectionChanged"]);
+    });
+
+    it("can deselect a virtual row before its first render", () => {
+        const row = mockRows[0];
+        const element = row.element;
+        row.element = false;
+        delete row.modules.select;
+        selectRowMod.selectRows(row);
+        selectRowMod.toggleRow(row);
+        expect(row.getElement).not.toHaveBeenCalled();
+        expect(selectRowMod.isRowSelected(row)).toBe(false);
+        row.element = element;
+        selectRowMod.initializeRow(row);
+        expect(element.classList.contains("tabulator-selected")).toBe(false);
+    });
+
+    it("keeps selection order and reports each changed row once in a batch", () => {
+        const [a, b, c] = mockRows;
+        const dispatch = mockTable.externalEvents.dispatch;
+        selectRowMod.selectRows([c, a, c, b]);
+
+        expect(selectRowMod.rowRetrieve("selected")).toEqual([c, a, b]);
+        expect(dispatch.mock.calls.map(([name]) => name)).toEqual([
+            "rowSelected", "rowSelected", "rowSelected", "rowSelectionChanged"
+        ]);
+        expect(dispatch).toHaveBeenLastCalledWith(
+            "rowSelectionChanged",
+            [c.getData(), a.getData(), b.getData()],
+            [c.getComponent(), a.getComponent(), b.getComponent()],
+            [c.getComponent(), a.getComponent(), b.getComponent()],
+            []
+        );
+
+        selectRowMod.deselectRows([a, a]);
+        selectRowMod.selectRows(a);
+        expect(selectRowMod.rowRetrieve("selected")).toEqual([c, b, a]);
+        selectRowMod.clearSelectionData();
+        expect(selectRowMod.rowRetrieve("selected")).toEqual([]);
+        expect(selectRowMod.isRowSelected(c)).toBe(false);
+    });
+
+    it("deselects only the original rows when a handler selects another row", () => {
+        const [a, b, c] = mockRows;
+        selectRowMod.selectRows([b, a]);
+        const dispatch = mockTable.externalEvents.dispatch;
+        dispatch.mockClear();
+        dispatch.mockImplementation((name, row) => {
+            if (name === "rowDeselected" && row === b.getComponent()) {
+                expect(selectRowMod.rowRetrieve("selected")).toEqual([a]);
+                selectRowMod.selectRows(c);
+            }
+        });
+
+        selectRowMod.deselectRows();
+
+        expect(selectRowMod.rowRetrieve("selected")).toEqual([c]);
+        expect(dispatch).toHaveBeenLastCalledWith(
+            "rowSelectionChanged", [c.getData()], [c.getComponent()], [],
+            [b.getComponent(), a.getComponent()]
+        );
+    });
+
+    it("deselects the entire selected range without skipping rows", () => {
+        mockTable.rowManager.getRows.mockImplementation(type => selectRowMod.rowRetrieve(type));
+        selectRowMod.selectRows();
+        selectRowMod.deselectRows("selected");
+        expect(selectRowMod.rowRetrieve("selected")).toEqual([]);
+    });
+
     it("should report selected data correctly", () => {
         // First select some rows
         mockTable.rowManager.findRow

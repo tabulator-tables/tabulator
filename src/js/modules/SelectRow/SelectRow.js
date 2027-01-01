@@ -12,7 +12,7 @@ export default class SelectRow extends Module{
 		this.selecting = false; //flag selecting in progress
 		this.lastClickedRow = false; //last clicked row
 		this.selectPrev = []; //hold previously selected element for drag drop selection
-		this.selectedRows = []; //hold selected rows
+		this._selectedRows = new Set();
 		this.headerCheckboxElement = null; // hold header select element
 		
 		this.registerTableOption("selectableRows", "highlight"); //highlight rows on hover
@@ -62,6 +62,19 @@ export default class SelectRow extends Module{
 		// this.deprecationCheck("selectableCheck", "selectableRowsCheck", true);
 	}
 	
+	// The row lookup and export modules expect an array of internal rows.
+	get selectedRows(){
+		return Array.from(this._selectedRows);
+	}
+
+	set selectedRows(rows){
+		this._selectedRows = new Set(rows);
+	}
+
+	get selectedRowCount(){
+		return this._selectedRows.size;
+	}
+
 	rowRetrieve(type, prevValue){
 		return type === "selected" ? this.selectedRows : prevValue;
 	}
@@ -71,12 +84,12 @@ export default class SelectRow extends Module{
 	}
 	
 	clearSelectionData(silent){
-		var prevSelected = this.selectedRows.length;
+		var prevSelected = this.selectedRowCount;
 
 		this.selecting = false;
 		this.lastClickedRow = false;
 		this.selectPrev = [];
-		this.selectedRows = [];
+		this._selectedRows.clear();
 		
 		if(prevSelected && silent !== true){
 			this._rowSelectionChanged();
@@ -98,13 +111,13 @@ export default class SelectRow extends Module{
 			document.body.removeEventListener("mouseup", endSelect);
 		};
 		
-		row.modules.select = {selected:false};
+		this._syncRowSelection(row, this.isRowSelected(row));
 
 		element.classList.toggle("tabulator-selectable", selectable);
 		element.classList.toggle("tabulator-unselectable", !selectable);
 		
 		//set row selection class
-		if(self.checkRowSelectability(row)){			
+		if(selectable){
 			if(self.table.options.selectableRows && self.table.options.selectableRows != "highlight"){
 				if(self.table.options.selectableRowsRangeMode === "click"){
 					element.addEventListener("click", this.handleComplexRowClick.bind(this, row));
@@ -177,7 +190,7 @@ export default class SelectRow extends Module{
 					if(toggledRow !== this.lastClickedRow){
 						
 						if(this.table.options.selectableRows !== true && !this.isRowSelected(row)){
-							if(this.selectedRows.length < this.table.options.selectableRows){
+							if(this.selectedRowCount < this.table.options.selectableRows){
 								this.toggleRow(toggledRow);
 							}
 						}else{
@@ -204,7 +217,7 @@ export default class SelectRow extends Module{
 			this.lastClickedRow = row;
 		}else{
 			this.deselectRows(undefined, true);
-			if (this.selectedRows.length === 1 && this.isRowSelected(row)) {
+			if (this.selectedRowCount === 1 && this.isRowSelected(row)) {
 				// do nothing
 			} else {
 				this.selectRows(row);
@@ -224,7 +237,7 @@ export default class SelectRow extends Module{
 	//toggle row selection
 	toggleRow(row){
 		if(this.checkRowSelectability(row)){
-			if(row.modules.select && row.modules.select.selected){
+			if(this.isRowSelected(row)){
 				this._deselectRow(row);
 			}else{
 				this._selectRow(row);
@@ -282,9 +295,9 @@ export default class SelectRow extends Module{
 	_selectRow(rowInfo, silent, force){
 		//handle max row count
 		if(!isNaN(this.table.options.selectableRows) && this.table.options.selectableRows !== true && !force){
-			if(this.selectedRows.length >= this.table.options.selectableRows){
+			if(this.selectedRowCount >= this.table.options.selectableRows){
 				if(this.table.options.selectableRowsRollingSelection){
-					this._deselectRow(this.selectedRows[0]);
+					this._deselectRow(this._selectedRows.values().next().value);
 				}else{
 					return false;
 				}
@@ -294,24 +307,16 @@ export default class SelectRow extends Module{
 		var row = this.table.rowManager.findRow(rowInfo);
 		
 		if(row){
-			if(this.selectedRows.indexOf(row) == -1){
-				row.getElement().classList.add("tabulator-selected");
-				if(!row.modules.select){
-					row.modules.select = {};
-				}
-				
-				row.modules.select.selected = true;
-				if(row.modules.select.checkboxEl){
-					row.modules.select.checkboxEl.checked = true;
-				}
-				
-				this.selectedRows.push(row);
-				
+			if(!this.isRowSelected(row)){
+				this._setRowSelection(row, true);
+
 				if(this.table.options.dataTreeSelectPropagate){
 					this.childRowSelection(row, true);
 				}
 				
-				this.dispatchExternal("rowSelected", row.getComponent());
+				if(this._hasSelectionListener("rowSelected")){
+					this.dispatchExternal("rowSelected", row.getComponent());
+				}
 				
 				this._rowSelectionChanged(silent, row);
 
@@ -324,8 +329,45 @@ export default class SelectRow extends Module{
 		}
 	}
 	
+	_setRowSelection(row, selected){
+		// Tree propagation needs row-init. With selection disabled there is no row-init listener.
+		if(!row.element && (this.table.options.dataTreeSelectPropagate || this.table.options.selectableRows === false)){
+			row.getElement();
+		}
+
+		if(selected){
+			this._selectedRows.add(row);
+		}else{
+			this._selectedRows.delete(row);
+		}
+
+		this._syncRowSelection(row, selected);
+	}
+
+	_syncRowSelection(row, selected){
+		if(row.element){
+			row.element.classList.toggle("tabulator-selected", selected);
+			if(!row.modules.select){
+				row.modules.select = {};
+			}
+		}
+
+		// A cell can be rendered before its row.
+		if(row.modules.select){
+			row.modules.select.selected = selected;
+			if(row.modules.select.checkboxEl){
+				row.modules.select.checkboxEl.checked = selected;
+			}
+		}
+	}
+
+	_hasSelectionListener(event){
+		var debug = this.table.options.debugEventsExternal;
+		return this.subscribedExternal(event) || debug === true || (Array.isArray(debug) && debug.includes(event));
+	}
+
 	isRowSelected(row){
-		return this.selectedRows.indexOf(row) !== -1;
+		return this._selectedRows.has(row);
 	}
 	
 	//deselect a number of rows
@@ -335,7 +377,8 @@ export default class SelectRow extends Module{
 		
 		switch(typeof rows){
 			case "undefined":
-				rowMatch = Object.assign([], this.selectedRows);
+				// A rowDeselected handler can change the selection while we iterate.
+				rowMatch = this.selectedRows;
 				break;
 
 			case "number":
@@ -376,40 +419,21 @@ export default class SelectRow extends Module{
 	
 	//deselect an individual row
 	_deselectRow(rowInfo, silent){
-		var self = this,
-		row = self.table.rowManager.findRow(rowInfo),
-		index, element;
-		
-		if(row){
-			index = self.selectedRows.findIndex(function(selectedRow){
-				return selectedRow == row;
-			});
-			
-			if(index > -1){
+		var row = this.table.rowManager.findRow(rowInfo);
 
-				element = row.getElement();
-				
-				if(element){
-					element.classList.remove("tabulator-selected");
-				}
-				
-				if(!row.modules.select){
-					row.modules.select = {};
-				}
-				
-				row.modules.select.selected = false;
-				if(row.modules.select.checkboxEl){
-					row.modules.select.checkboxEl.checked = false;
-				}
-				self.selectedRows.splice(index, 1);
-				
+		if(row){
+			if(this.isRowSelected(row)){
+				this._setRowSelection(row, false);
+
 				if(this.table.options.dataTreeSelectPropagate){
 					this.childRowSelection(row, false);
 				}
 				
-				this.dispatchExternal("rowDeselected", row.getComponent());
+				if(this._hasSelectionListener("rowDeselected")){
+					this.dispatchExternal("rowDeselected", row.getComponent());
+				}
 				
-				self._rowSelectionChanged(silent, undefined, row);
+				this._rowSelectionChanged(silent, undefined, row);
 
 				return row;
 			}
@@ -423,7 +447,7 @@ export default class SelectRow extends Module{
 	getSelectedData(){
 		var data = [];
 		
-		this.selectedRows.forEach(function(row){
+		this._selectedRows.forEach(function(row){
 			data.push(row.getData());
 		});
 		
@@ -433,7 +457,7 @@ export default class SelectRow extends Module{
 	getSelectedRows(){
 		var rows = [];
 		
-		this.selectedRows.forEach(function(row){
+		this._selectedRows.forEach(function(row){
 			rows.push(row.getComponent());
 		});
 		
@@ -442,10 +466,10 @@ export default class SelectRow extends Module{
 	
 	_rowSelectionChanged(silent, selected = [], deselected = []){
 		if(this.headerCheckboxElement){
-			if(this.selectedRows.length === 0){
+			if(this.selectedRowCount === 0){
 				this.headerCheckboxElement.checked = false;
 				this.headerCheckboxElement.indeterminate = false;
-			} else if(this.table.rowManager.rows.length === this.selectedRows.length){
+			} else if(this.table.rowManager.rows.length === this.selectedRowCount){
 				this.headerCheckboxElement.checked = true;
 				this.headerCheckboxElement.indeterminate = false;
 			} else {
@@ -454,7 +478,7 @@ export default class SelectRow extends Module{
 			}
 		}
 		
-		if(!silent){
+		if(!silent && this._hasSelectionListener("rowSelectionChanged")){
 			if(!Array.isArray(selected)){
 				selected = [selected];
 			}
