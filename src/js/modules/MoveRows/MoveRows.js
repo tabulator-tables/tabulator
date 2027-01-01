@@ -17,7 +17,8 @@ export default class MoveRows extends Module{
 
 		this.placeholderElement = this.createPlaceholderElement();
 		this.hoverElement = false; //floating row header element
-		this.checkTimeout = false; //click check timeout holder
+		this.checkTimeout = false; //touch hold timeout
+		this.cancelPendingMove = null;
 		this.checkPeriod = 150; //period to wait on mousedown to consider this a move and not a click
 		this.moving = false; //currently moving row
 		this.toRow = false; //destination row
@@ -69,6 +70,7 @@ export default class MoveRows extends Module{
 			this.subscribe("cell-init", this.initializeCell.bind(this));
 			this.subscribe("column-init", this.initializeColumn.bind(this));
 			this.subscribe("row-init", this.initializeRow.bind(this));
+			this.subscribe("table-destroy", () => this.cancelPendingMove?.());
 		}
 	}
 
@@ -137,23 +139,8 @@ export default class MoveRows extends Module{
 
 			rowEl = row.getElement();
 
-			rowEl.addEventListener("mousedown", function(e){
-				if(e.which === 1){
-					self.checkTimeout = setTimeout(function(){
-						self.startMove(e, row);
-					}, self.checkPeriod);
-				}
-			});
-
-			rowEl.addEventListener("mouseup", function(e){
-				if(e.which === 1){
-					if(self.checkTimeout){
-						clearTimeout(self.checkTimeout);
-					}
-				}
-			});
-
-			this.bindTouchEvents(row, row.getElement());
+			rowEl.addEventListener("mousedown", this._watchMouseMove.bind(this, row));
+			this.bindTouchEvents(row, rowEl);
 		}
 
 		row.modules.moveRow = config;
@@ -167,27 +154,61 @@ export default class MoveRows extends Module{
 
 	initializeCell(cell){
 		if(cell.column.definition.rowHandle && this.table.options.movableRows !== false){
-			var self = this,
-			cellEl = cell.getElement(true);
+			var cellEl = cell.getElement(true);
 
-			cellEl.addEventListener("mousedown", function(e){
-				if(e.which === 1){
-					self.checkTimeout = setTimeout(function(){
-						self.startMove(e, cell.row);
-					}, self.checkPeriod);
-				}
-			});
-
-			cellEl.addEventListener("mouseup", function(e){
-				if(e.which === 1){
-					if(self.checkTimeout){
-						clearTimeout(self.checkTimeout);
-					}
-				}
-			});
-
+			cellEl.addEventListener("mousedown", this._watchMouseMove.bind(this, cell.row));
 			this.bindTouchEvents(cell.row, cellEl);
 		}
+	}
+
+	// https://github.com/tabulator-tables/tabulator/issues/4731
+	_watchMouseMove(row, e){
+		if(e.which !== 1){
+			return;
+		}
+
+		this.cancelPendingMove?.();
+
+		const element = e.currentTarget;
+		let moveEvent, ready = false;
+
+		const cancel = () => {
+			clearTimeout(timer);
+			document.removeEventListener("mousemove", move, true);
+			document.removeEventListener("mouseup", cancel, true);
+			window.removeEventListener("blur", cancel);
+			this.cancelPendingMove = null;
+		};
+
+		const start = () => {
+			if(ready && moveEvent){
+				cancel();
+				if(this.table.element.contains(element)){
+					this.startMove(e, row, moveEvent);
+				}
+			}
+		};
+
+		const move = (event) => {
+			if(!(event.buttons & 1)){
+				cancel();
+				return;
+			}
+
+			// Ignore a couple of pixels of pointer jitter during a click.
+			moveEvent = Math.abs(event.clientX - e.clientX) >= 3 || Math.abs(event.clientY - e.clientY) >= 3 ? event : null;
+			start();
+		};
+
+		const timer = setTimeout(() => {
+			ready = true;
+			start();
+		}, this.checkPeriod);
+
+		this.cancelPendingMove = cancel;
+		document.addEventListener("mousemove", move, true);
+		document.addEventListener("mouseup", cancel, true);
+		window.addEventListener("blur", cancel);
 	}
 
 	bindTouchEvents(row, element){
@@ -268,10 +289,22 @@ export default class MoveRows extends Module{
 		});
 	}
 
-	_bindMouseMove(){
+	_bindMouseMove(moveEvent){
+		let target;
+
+		if(moveEvent){
+			const root = this.table.element.getRootNode();
+			target = root.elementFromPoint?.(moveEvent.clientX, moveEvent.clientY) || moveEvent.target;
+		}
+
 		this.table.rowManager.getDisplayRows().forEach((row) => {
-			if((row.type === "row" || row.type === "group") && row.modules.moveRow && row.modules.moveRow.mousemove){
-				row.getElement().addEventListener("mousemove", row.modules.moveRow.mousemove);
+			if(row !== this.moving && (row.type === "row" || row.type === "group") && row.modules.moveRow && row.modules.moveRow.mousemove){
+				const element = row.getElement();
+				element.addEventListener("mousemove", row.modules.moveRow.mousemove);
+
+				if(target && element.contains(target)){
+					row.modules.moveRow.mousemove(moveEvent);
+				}
 			}
 		});
 	}
@@ -284,7 +317,7 @@ export default class MoveRows extends Module{
 		});
 	}
 
-	startMove(e, row){
+	startMove(e, row, moveEvent){
 		var element = row.getElement();
 
 		this.setStartPosition(e, row);
@@ -323,7 +356,7 @@ export default class MoveRows extends Module{
 			this.hoverElement.style.left = "0";
 			this.hoverElement.style.top = "0";
 
-			this._bindMouseMove();
+			this._bindMouseMove(moveEvent);
 		}
 
 		document.body.addEventListener("mousemove", this.moveHover);
@@ -331,7 +364,7 @@ export default class MoveRows extends Module{
 
 		this.dispatchExternal("rowMoving", row.getComponent());
 
-		this.moveHover(e);
+		this.moveHover(moveEvent || e);
 	}
 
 	setStartPosition(e, row){
