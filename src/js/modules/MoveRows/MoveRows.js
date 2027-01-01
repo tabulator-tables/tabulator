@@ -172,7 +172,11 @@ export default class MoveRows extends Module{
 		const element = e.currentTarget;
 		let moveEvent, ready = false;
 
-		const cancel = () => {
+		const cancel = (event) => {
+			if(event?.type === "mouseup" && (event.buttons & 1)){
+				return;
+			}
+
 			clearTimeout(timer);
 			document.removeEventListener("mousemove", move, true);
 			document.removeEventListener("mouseup", cancel, true);

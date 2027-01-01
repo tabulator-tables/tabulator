@@ -41,6 +41,23 @@ for (const rowHandle of [false, true]) {
 			expect(await page.evaluate(() => window.events)).toEqual([["click", 1]]);
 		});
 
+		test("releasing the middle button keeps a pending left-button drag", async ({ page }) => {
+			const cells = page.locator(".tabulator-cell");
+			await cells.first().hover();
+			const target = await cells.last().boundingBox();
+			await page.clock.install({ time: 0 });
+			await page.clock.pauseAt(10000);
+			await page.mouse.down();
+			await page.clock.fastForward(220);
+			await page.mouse.down({ button: "middle" });
+			await page.mouse.up({ button: "middle" });
+			await page.mouse.move(target.x + target.width / 2, target.y + target.height * 0.75);
+			await page.mouse.up();
+
+			expect(await page.evaluate(() => window.events)).toEqual([["move", 1]]);
+			await expect(cells).toHaveText(["2", "1"]);
+		});
+
 		for (const timing of ["before", "after"]) {
 			test(`moving ${timing} the delay reorders the rows without a second mousemove`, async ({ page }) => {
 				const cells = page.locator(".tabulator-cell");
