@@ -45,7 +45,7 @@ export default function(cell, formatterParams, onRendered){
 			}
 		}else {
 			checkbox.addEventListener("change", (e) => {
-				if(this.table.modules.selectRow.selectedRows.length){
+				if(this.table.modules.selectRow.selectedRowCount){
 					this.table.deselectRow();
 				}else {
 					this.table.selectRow(formatterParams.rowRange);
